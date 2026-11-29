@@ -44,7 +44,6 @@ tags: []
 ```
 
 - `categories` は `src/categories.ts` の `CATEGORIES` に定義されたもののみ使用可能
-- 現在のカテゴリ: 未分類, Google, Google Cloud, Python, GAS, AI, PHP, Next.js, TypeScript, Node.js, MUI, React, HTML, Prisma, Database, Laravel, Flutter, C2PA, Drizzle, 開発
 - `draft: true` で下書き扱い
 
 ### 本文
