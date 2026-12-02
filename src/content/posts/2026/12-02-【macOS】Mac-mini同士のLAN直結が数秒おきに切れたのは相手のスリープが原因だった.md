@@ -70,7 +70,7 @@ Mac mini 2 台を LAN ケーブル 1 本で直結したら、リンクが数秒�
 sudo pmset -a sleep 0
 ```
 
-このあと速さの設定を両側とも autoselect に戻し、100 秒測りました。切れたのは 0 回、ping6 は 120 回すべて返り、平均 0.72 ms でした。リンクは自動で 1000baseT（flow-control・energy-efficient-ethernet 付き）に決まり、手で固定した設定は要りませんでした。
+このあと速さの設定を両側とも autoselect に戻し、リンクの状態を 100 秒見ました。両側とも切れたのは 0 回で、リンクは自動で 1000baseT（flow-control・energy-efficient-ethernet 付き）に決まりました。手で固定した設定は要りませんでした。続けて 60 秒、0.5 秒おきに ping6 を 120 回打つと、すべて返り、平均 0.72 ms・最大 1.07 ms でした。
 
 ## 測るときの注意
 
