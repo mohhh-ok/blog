@@ -1,0 +1,9 @@
+pre-commit:
+  commands:
+    gitleaks:
+      run: |
+        if ! command -v gitleaks >/dev/null 2>&1; then
+          echo "gitleaks が見つからないためコミットを止めました。入れ方: brew install gitleaks"
+          exit 1
+        fi
+        gitleaks git --staged --redact --no-banner --exit-code 1

@@ -6,6 +6,7 @@
   "version": "0.0.1",
   "scripts": {
     "preinstall": "npx only-allow bun",
+    "prepare": "sh scripts/prepare-hooks.sh",
     "dev": "env -u CLAUDECODE -u AI_AGENT -u CODEX_THREAD_ID -u CURSOR_TRACE_ID astro dev",
     "dev:stop": "astro dev stop",
     "build": "astro build",
@@ -35,6 +36,7 @@
     "typescript": "^6.0.3"
   },
   "devDependencies": {
+    "@evilmartians/lefthook": "^2.2.4",
     "@types/node": "^26.6.11",
     "@types/turndown": "^5.0.6",
     "fast-xml-parser": "^5.12.1",

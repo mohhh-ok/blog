@@ -56,6 +56,15 @@ All commands are run from the root of the project, from a terminal:
 | `bun run astro ...`       | Run CLI commands like `astro add`                   |
 | `bun run astro -- --help` | Get help using the Astro CLI                        |
 
+## 🔐 Secret scanning
+
+[gitleaks](https://github.com/gitleaks/gitleaks) checks for secrets in two places:
+
+- Before each commit: `bun install` sets up a [lefthook](https://github.com/evilmartians/lefthook) pre-commit hook that runs `gitleaks git --staged` on the staged changes. Install gitleaks first (`brew install gitleaks`); without it the hook stops the commit.
+- In CI: `.github/workflows/gitleaks.yml` scans the full history on every push and pull request.
+
+Known false positives go in `.gitleaksignore` (by fingerprint).
+
 ## 👀 Want to learn more?
 
 Check out [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
