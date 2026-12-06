@@ -15,9 +15,13 @@
 #
 # lefthook は lefthook.yml が前回の install と違うと、実行のたびに hook を張り直す。この行を含まない
 # 古いブランチの worktree でコミットすると、その古い設定で張り直され、hook がこのスクリプトを呼ばない形に
-# 戻るので、張り直しを止める。lefthook.yml に hook の種類を足したときは、主の作業ツリーで install
-# （package.json の prepare）を流して張る。
-export LEFTHOOK_NO_AUTO_INSTALL=1
+# 戻るので、run に --no-auto-install を付けて張り直しを止める（環境変数 LEFTHOOK_NO_AUTO_INSTALL は
+# 2.2.3 より前の lefthook に無く、古いブランチの node_modules の lefthook では効かない）。lefthook.yml に
+# hook の種類を足したときは、主の作業ツリーで install（package.json の prepare）を流して張る。
+if [ "${1:-}" = run ]; then
+  shift
+  set -- run --no-auto-install "$@"
+fi
 
 # package.json のある階層（リポの最上位からの相対。最上位なら空）
 pkg_dir=""
