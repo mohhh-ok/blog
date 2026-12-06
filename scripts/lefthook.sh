@@ -4,7 +4,10 @@
 #   lefthook: '"$(git rev-parse --path-format=absolute --git-common-dir)/../scripts/lefthook.sh"'
 # hook の雛形はこの値を `test -n "<値>"` と `<値> "$@"` にそのまま埋める。外側の ' ' は YAML の
 # 引用、内側の " " はシェルの引用で、パスに空白があっても 1 語で呼ぶために要る。test -n の側では
-# `""$(...)...""` と二重になるが、空白の無いパスでは常に真になるだけで害は無い。
+# `""$(...)...""` と二重になって $(...) が引用の外に出るので、主の作業ツリーのパスに空白があると
+# test が失敗し、hook はこのスクリプトを呼ばずに次の枝（PATH の lefthook・install 時の絶対パス）へ
+# 落ちる。どれも無いと雛形は何もせず exit 0 で終わり検査が黙って飛ぶので、lefthook.yml に
+# assert_lefthook_installed: true を書いて、そこでコミットを止める。
 # 指すのは主の作業ツリー（git の共通ディレクトリの親）のこのスクリプトで、コミットしている
 # checkout のものではない。このスクリプトを含まない古いブランチの worktree からのコミットも動かすため。
 #
@@ -52,7 +55,12 @@ old_ifs=$IFS
 IFS=:
 for dir in $PATH; do
   IFS=$old_ifs
-  cand="${dir:-.}/lefthook"
+  # 空の要素と相対パスはコミットしているリポの中を指すので読み飛ばす（そこの lefthook を実行しない）
+  case $dir in
+    /*) ;;
+    *) continue ;;
+  esac
+  cand="$dir/lefthook"
   if [ -f "$cand" ] && [ -x "$cand" ] && [ "$(resolve "$cand")" != "$self" ]; then
     exec "$cand" "$@"
   fi

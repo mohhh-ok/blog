@@ -1,5 +1,7 @@
 # hook が呼ぶ lefthook は、主の作業ツリーの scripts/lefthook.sh が探す（理由と書き方はスクリプトの冒頭）
 lefthook: '"$(git rev-parse --path-format=absolute --git-common-dir)/../scripts/lefthook.sh"'
+# lefthook が見つからないときに、検査を黙って飛ばさずコミットを止める
+assert_lefthook_installed: true
 
 pre-commit:
   commands:
