@@ -94,13 +94,7 @@ Hugging Face のディスカッション「[Any License Question Ask here!](http
 
 > Only AUP Item 12 is mandatory for your YouTube / Instagram videos: you need to clearly disclose that content is AI‑generated.
 
-> Section IV.2 (UI branding) applies only to self‑built software / web services, it does not cover finished videos you publish on third‑party platforms, even if the videos are monetized.
-
-> Platform AI disclosure + MiniMax‑H3 credit in caption/description is compliant; in‑video burned‑in text is not required.
-
-> For client‑delivered short ads: you still need AI generation disclosure, but you don't have to print MiniMax‑H3 inside the ad footage, unless you operate your own ad‑generation tool.
-
-AI で作ったことは、投稿先の AI 表示や説明文で示せばよく、動画の中に文字を焼き込む必要はない、という答えです。名前の表示 (IV.2) は、自分で作ったソフトや Web サービスの話で、出来上がった動画には及ばないとしています。
+AI で作ったことは、投稿先の AI 表示や説明文で示せばよく、動画の中に文字を焼き込む必要はない、という答えです。名前の表示 (IV.2) は、自分で作ったソフトや Web サービスの話で、出来上がった動画には及ばないとしています。クライアントに納める広告の動画も、AI で作ったことを示せば、動画の中に名前を入れなくてよいと答えています。
 
 どれも重みを自分の PC で動かす人への答えで、fal を名指しした答えではありません。同じ質問を fal で作った動画について書いたディスカッション (例: [#130](https://huggingface.co/MiniMaxAI/MiniMax-H3/discussions/130)) には、MiniMax の返事がまだありません。
 
@@ -111,7 +105,7 @@ AI で作ったことは、投稿先の AI 表示や説明文で示せばよく�
 fal・MiniMax・第三者のどれも、fal の H3 Max で作った動画に地域の制限が及ぶかを直接は書いていませんでした。穴は 2 つあります。
 
 - fal は商用に使えると明言していますが、地域の制限には触れていません
-- MiniMax のメンバーは、動画を 4 地域に出すことを認め、必須は AI 生成の表示だけと答えていますが、fal には触れていません
+- MiniMax のメンバーは、動画を 4 地域に出すのに申し込みは要らず、必須は AI 生成の表示だけと答えていますが、fal には触れていません
 
 2 つを合わせると、fal の H3 Max で作った動画を商用に使い、AI で作ったと示しておけば足りる、と読むのが自然です。ただ、両方を一度に確かめた答えはまだありません。
 
@@ -120,7 +114,8 @@ fal・MiniMax・第三者のどれも、fal の H3 Max で作った動画に地�
 1. 使うモデルが fal の物か Partner API の物かを、モデルのページで見る。H3 Max は fal、無印の H3 は Partner API で、当たる規約が違う
 2. 公開・納品する動画には、AI で作ったことを書いておく。投稿の AI 表示や説明文で足りると MiniMax のメンバーは答えている
 3. 4 地域で公開・納品する案件で法務の確認が要るなら、fal のサポートに聞くか、MiniMax の[許可の申し込み](https://platform.minimax.io/h3-license)・api@minimax.io に問い合わせる
-4. 調べた日付を残す。付属の利用ポリシーは MiniMax が更新できるので、使い続けるなら時々見直す
+4. 年間の売上が 2,000 万米ドルを超える製品・サービスでは、ライセンスの IV.1 が MiniMax の事前の書面の許可を求めている。fal 経由の利用に当たるかは書かれていないので、その規模なら問い合わせる
+5. 調べた日付を残す。付属の利用ポリシーは MiniMax が更新できるので、使い続けるなら時々見直す
 
 ## 参考
 
