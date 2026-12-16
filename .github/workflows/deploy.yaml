@@ -7,18 +7,17 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
+# 書き出しとデプロイを別のジョブにする。同じジョブだと、deploy-pages が
+# 成果物を見つけられずに落ちたときの再実行で github-pages の成果物が 2 つになり、
+# 再実行も "Multiple artifacts named github-pages" で落ちる。
+# 分けておけば、失敗したジョブだけの再実行は deploy だけを回し、書き出した成果物を使う。
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -52,6 +51,16 @@ jobs:
         with:
           path: ./dist
 
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
