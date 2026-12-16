@@ -1,5 +1,5 @@
 ---
-title: "Kotoyokai（旧 Yokai no Sensei）"
+title: "Kotoyokai"
 featured: 1
 personal: true
 startDate: 2026-08
