@@ -1,6 +1,7 @@
 ---
 title: 未経験からのAI駆動開発プログラミング支援
 startDate: 2025-01
+endDate: 2026-11
 techs: ["Cursor", "TypeScript"]
 summary: オンラインでAI利用の指南。プログラミング未経験から数週間でFacebook APIを用いた広告自動作成を実現、など
 ---

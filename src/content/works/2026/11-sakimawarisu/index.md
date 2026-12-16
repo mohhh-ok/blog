@@ -2,6 +2,7 @@
 title: "さきまわリス"
 personal: true
 startDate: 2026-11
+endDate: 2026-11
 techs: ["Capacitor", "React", "TypeScript", "Bun", "SQLite", "Drizzle", "TanStack Router", "zod", "BudouX", "StoreKit 2"]
 summary: 家族のマイナンバーカード・電子証明書・運転免許・パスポート・在留カードの期限を入れておくと、更新できる時期を教えるスマホアプリ。期限が近づくほどリスの機嫌が悪くなる。
 heroImage: ./hero.webp
