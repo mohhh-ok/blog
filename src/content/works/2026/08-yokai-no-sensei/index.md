@@ -12,8 +12,6 @@ heroImage: ./hero.webp
 
 [サイト](https://kotoyokai.com) / [App Store](https://apps.apple.com/us/app/kotoyokai-learn-japanese-kana/id6813738172) / [YouTube](https://www.youtube.com/@yokai_no_sensei) / [TikTok](https://www.tiktok.com/@kotoyokaidayo)
 
-2026/08 に Yokai no Sensei として始め、2026/09 に今の名前に変えた。
-
 ## できること
 
 - コース: ひらがな → カタカナ → 語 → 文と順に進む。絵を見て答える問題から始まり、選ぶ・並べ替える問題へ進む。登録しなくても始められる
