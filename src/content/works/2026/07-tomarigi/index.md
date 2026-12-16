@@ -12,20 +12,24 @@ AI エージェント(Claude Code・Codex など)を何本も動かしながら�
 
 [デスクトップ版をダウンロード](https://moh-tech.net/tomarigi/desktop/) / [GitHub](https://github.com/mohhh-ok/tomarigi-desktop)(MIT) / [Chrome 拡張（Chrome ウェブストア）](https://chromewebstore.google.com/detail/tomarigi/jgkjejameolpmmnohlgahonfejfefjgp)
 
-2026/07 に Chrome 拡張を作り、2026/09 にデスクトップアプリをオープンソースで公開した。今はデスクトップアプリが中心で、2026/11 時点で v0.15.2。
+2026/07 に Chrome 拡張を作り、2026/09 にデスクトップアプリをオープンソースで公開した。今はデスクトップアプリが中心で、2026/12 時点で v0.28.1 まで出している。
 
 ## できること
 
 - 鳥はほかの窓の上に浮いていて、鳥以外の場所はクリックが下の窓に届くので、作業の邪魔にならない
-- 鳥を押すと、そのエージェントが動いているターミナルへ移れる
+- 鳥を押すと、そのエージェントが動いているターミナルのタブや分割した画面へ移れる。Ghostty・iTerm2・WezTerm・tmux などに対応し、VS Code・Cursor でも Tomarigi の拡張を入れれば移れる
 - 一覧の画面で、全部のエージェントの状態と、直近にやったことの要約を読める
-- Claude Code・Codex・Gemini CLI・GitHub Copilot CLI など 7 種類のエージェントに対応。エージェント側の設定は要らない
-- AI の API キーかローカルの AI を設定すると、作業の区切りごとに要約を吹き出しで出し、フクロウが次に手を付けるエージェントを勧める
+- Claude Code・Codex・Gemini CLI・GitHub Copilot CLI・Cursor CLI・Sakana Code など 8 種類のエージェントに対応。エージェント側の設定は要らない
+- AI の API キーかローカルの AI を設定すると、作業の区切りごとに要約を吹き出しで出し、コンシェルジュのフクロウが次に手を付けるエージェントを勧める
+- Claude Code と Codex からは、調べた結果などを画像や動画ごと報告として受け取り、Tomarigi の窓で読める。文にコメントを付けて、まとめてエージェントに返せる(使うには Tomarigi の設定で一度有効にする)
+- 要約は声でも読み上げる。OS の音声のほか、VOICEVOX などの手元の音声合成も使える
 - アイコンは鳥・ネコ・ロボットなど 5 種類から選べる。画面は 43 言語に対応
 
 ![一覧の画面。エージェントごとに状態と要約が並ぶ](./desktop-perch.webp)
 
 ![フクロウのおすすめと、全エージェントの状態](./desktop-concierge.webp)
+
+![エージェントからの報告。選んだ文にコメントを付けて返す](./desktop-report.webp)
 
 ## 作り
 
