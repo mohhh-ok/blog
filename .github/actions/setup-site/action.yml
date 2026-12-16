@@ -1,0 +1,23 @@
+name: Setup site build
+description: CI と GitHub Pages のデプロイで同じに使う、Bun・OG 画像のキャッシュ・依存の用意
+runs:
+  using: composite
+  steps:
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: latest
+
+    - name: Restore OG image cache
+      uses: actions/cache@v6
+      with:
+        path: .cache/og
+        key: og-cache-${{ hashFiles('src/content/posts/**/*.md', 'src/content/posts/**/*.mdx') }}
+        restore-keys: |
+          og-cache-
+
+    - name: Install dependencies
+      shell: bash
+      run: bun install --frozen-lockfile
+      env:
+        CI: "true"

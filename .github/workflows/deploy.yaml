@@ -12,34 +12,25 @@ concurrency:
   group: "pages"
   cancel-in-progress: false
 
-# 書き出しとデプロイを別のジョブにする。同じジョブだと、deploy-pages が
-# 成果物を見つけられずに落ちたときの再実行で github-pages の成果物が 2 つになり、
-# 再実行も "Multiple artifacts named github-pages" で落ちる。
-# 分けておけば、失敗したジョブだけの再実行は deploy だけを回し、書き出した成果物を使う。
+# deploy-pages は同じ run の中から名前で成果物を探し、同じ名前が 2 つあると落ちる。
+# 再実行でも 2 つにならないよう、成果物の名前に試行の番号を入れ、deploy には
+# build の出力で名前を渡す。「失敗したジョブだけ再実行」なら build の前の出力が、
+# 「全部を再実行」なら新しい試行の名前が渡る。
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.artifact.outputs.name }}
     steps:
+      - name: Name artifact
+        id: artifact
+        run: echo "name=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Restore OG image cache
-        uses: actions/cache@v6
-        with:
-          path: .cache/og
-          key: og-cache-${{ hashFiles('src/content/posts/**/*.md', 'src/content/posts/**/*.mdx') }}
-          restore-keys: |
-            og-cache-
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-        env:
-          CI: "true"
+      - name: Setup site build
+        uses: ./.github/actions/setup-site
 
       - name: Build
         run: bun run build
@@ -49,6 +40,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
+          name: ${{ steps.artifact.outputs.name }}
           path: ./dist
 
   deploy:
@@ -64,3 +56,5 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
