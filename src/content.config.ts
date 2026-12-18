@@ -5,6 +5,11 @@ import { defineCollection, z } from "astro:content";
 // 日本語あいうえおアイウエオ
 // 全角スペース =>
 
+// pubDate は "YYYY-MM-DD" が UTC の 0 時として入る。CI は UTC で動くので、今日は日本時間の日付で比べる
+const isFutureDate = (date: Date) =>
+  date.toISOString().slice(0, 10) >
+  new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+
 const blog = defineCollection({
   loader: glob({ base: "./src/content/posts", pattern: "**/*.{md,mdx}" }),
   schema: ({ image }) =>
@@ -17,6 +22,11 @@ const blog = defineCollection({
       updatedDate: z.coerce.date().optional(),
       heroImage: image().optional(),
       lang: z.string().optional().default("ja"),
+    })
+    .refine((post) => post.draft || !isFutureDate(post.pubDate), {
+      message:
+        "公開する記事の pubDate が未来の日付です。公開する日に直してください（AGENTS.md「frontmatter」）",
+      path: ["pubDate"],
     }),
 });
 

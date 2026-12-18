@@ -1,6 +1,6 @@
 ---
 title: "【AI】1枚の画像からアバターの待機・話すループ動画を作る。fal.aiのMiniMax H3 MaxとセルフホストのWan2.1-FLF2Vを比べた"
-pubDate: 2026-12-22
+pubDate: 2026-12-18
 categories: ["AI", "動画"]
 tags: []
 ---

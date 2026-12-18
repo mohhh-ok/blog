@@ -1,6 +1,6 @@
 ---
 title: "【AI】商品の説明文と画像から仕様を抜き出すのに、gpt-6-lunaとgpt-6.1-terraを比べた"
-pubDate: 2026-12-23
+pubDate: 2026-12-18
 categories: ["AI"]
 tags: []
 ---

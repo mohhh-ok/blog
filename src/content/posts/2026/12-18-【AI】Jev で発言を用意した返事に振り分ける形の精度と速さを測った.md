@@ -1,6 +1,6 @@
 ---
 title: "【AI】Jev で発言を用意した返事に振り分ける形の精度と速さを測った"
-pubDate: 2026-12-20
+pubDate: 2026-12-18
 categories: ["AI"]
 tags: []
 ---
