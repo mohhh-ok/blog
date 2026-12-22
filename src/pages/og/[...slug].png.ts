@@ -5,6 +5,7 @@ import satori from "satori";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { SITE_TITLE } from "../../consts";
 
 const FONT_URL =
   "https://cdn.jsdelivr.net/fontsource/fonts/noto-sans-jp@latest/japanese-700-normal.ttf";
@@ -104,7 +105,7 @@ function buildCard(title: string, categories: string[]) {
                     fontSize: "24px",
                     color: "#a0a0a0",
                   },
-                  children: "moh",
+                  children: SITE_TITLE,
                 },
               },
             ],
