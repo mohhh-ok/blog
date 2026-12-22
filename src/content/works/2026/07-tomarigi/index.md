@@ -3,16 +3,16 @@ title: "Tomarigi (止まり木)"
 featured: 2
 personal: true
 startDate: 2026-07
-techs: ["Tauri 2", "Rust", "React", "TypeScript", "WXT", "IndexedDB", "Web Audio", "Document Picture-in-Picture", "File System Access API"]
-summary: Claude Code などの AI エージェントを何本も動かすときに、どれが返事を待っているかを鳥の姿で知らせるアプリ。デスクトップアプリ(オープンソース)と Chrome 拡張がある。
+techs: ["Tauri 2", "Rust", "React", "TypeScript", "IndexedDB", "Web Audio"]
+summary: Claude Code などの AI エージェントを何本も動かすときに、どれが返事を待っているかを鳥の姿で知らせるデスクトップアプリ。オープンソース。
 heroImage: ./desktop-garden.webp
 ---
 
 AI エージェント(Claude Code・Codex など)を何本も動かしながら別の作業をしていると、どれが自分の返事を待っているのか分からなくなる。Tomarigi はエージェントごとに 1 羽の鳥を画面の隅に出し、作業中・返事待ち・完了を見分けられるようにする。
 
-[デスクトップ版をダウンロード](https://moh-tech.net/tomarigi/desktop/) / [GitHub](https://github.com/mohhh-ok/tomarigi-desktop)(MIT) / [Chrome 拡張（Chrome ウェブストア）](https://chromewebstore.google.com/detail/tomarigi/jgkjejameolpmmnohlgahonfejfefjgp)
+[デスクトップ版をダウンロード](https://moh-tech.net/tomarigi/desktop/) / [GitHub](https://github.com/mohhh-ok/tomarigi-desktop)(MIT)
 
-2026/07 に Chrome 拡張を作り、2026/09 にデスクトップアプリをオープンソースで公開した。今はデスクトップアプリが中心で、2026/12 時点で v0.28.1 まで出している。
+2026/07 に Chrome 拡張として作り始め、2026/09 にデスクトップアプリをオープンソースで公開した。2026/12 時点で v0.28.1 まで出している。
 
 ## できること
 
@@ -35,6 +35,4 @@ AI エージェント(Claude Code・Codex など)を何本も動かしながら�
 
 - デスクトップアプリは Tauri 2(Rust と Web 技術で作るアプリの枠組み)。macOS・Windows・Linux 向けに配布し、アプリが自分で新しい版に更新する。Windows と Linux は実機で確かめていない
 - 各エージェントが手元に残す記録のファイルを読んで状態を判断する。サーバーは使わない
-- Chrome 拡張は、ブラウザから手元のフォルダを読む仕組み(File System Access API)で、ブラウザの中だけで動く。状態が変わると、ブラウザで合成した鳴き声(Web Audio)で知らせる
-
-![Chrome 拡張の画面](./hero.webp)
+- 状態が変わると、その場で合成した鳴き声(Web Audio)で知らせる
