@@ -2,11 +2,10 @@
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import TableOfContents from "../../components/TableOfContents.astro";
 import BlogPost from "../../layouts/BlogPost.astro";
+import { showEntry } from "../../utils";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("blog", ({ data }) =>
-    import.meta.env.DEV || !data.draft
-  );
+  const posts = await getCollection("blog", showEntry);
   return posts.map((post) => ({
     params: { slug: post.id },
     props: post,

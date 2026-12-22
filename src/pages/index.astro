@@ -8,9 +8,7 @@ import WorkCard from "../components/WorkCard.astro";
 import { SITE_DESCRIPTION, SITE_TITLE } from "../consts";
 import { PATHS } from "../paths";
 import { getSortedPosts } from "../posts";
-
-const showEntry = ({ data }: { data: { draft: boolean } }) =>
-  import.meta.env.DEV || !data.draft;
+import { showEntry } from "../utils";
 
 const posts = (await getSortedPosts()).slice(0, 8);
 

@@ -1,3 +1,7 @@
+/** 記事と作品を出すかどうか。getCollection に渡す。下書きは dev でだけ出す */
+export const showEntry = ({ data }: { data: { draft: boolean } }) =>
+  import.meta.env.DEV || !data.draft;
+
 // 日付フォーマット用の関数
 export const formatDate = (date: Date | undefined) => {
   if (!date) return "";

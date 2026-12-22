@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SITE_TITLE } from "../../consts";
+import { showEntry } from "../../utils";
 
 const FONT_URL =
   "https://cdn.jsdelivr.net/fontsource/fonts/noto-sans-jp@latest/japanese-700-normal.ttf";
@@ -126,9 +127,7 @@ function cacheKey(card: ReturnType<typeof buildCard>): string {
 }
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  const posts = await getCollection("blog", ({ data }) =>
-    import.meta.env.DEV ? true : !data.draft
-  );
+  const posts = await getCollection("blog", showEntry);
   return posts.map((post) => ({
     params: { slug: post.id },
     props: { title: post.data.title, categories: post.data.categories },

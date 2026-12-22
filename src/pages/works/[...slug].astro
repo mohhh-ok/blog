@@ -1,14 +1,12 @@
 ---
+import EntryArticle from "@/components/EntryArticle.astro";
 import TechList from "@/components/TechList.astro";
-import { Image } from "astro:assets";
+import EntryPage from "@/layouts/EntryPage.astro";
 import { type CollectionEntry, getCollection, render } from "astro:content";
-import BaseHead from "../../components/BaseHead.astro";
-import Footer from "../../components/Footer.astro";
-import Header from "../../components/Header.astro";
-import { combineDates } from "../../utils";
+import { combineDates, showEntry } from "../../utils";
 
 export async function getStaticPaths() {
-  const works = await getCollection("works", ({ data }) => import.meta.env.DEV || !data.draft);
+  const works = await getCollection("works", showEntry);
   return works.map((work) => ({
     params: { slug: work.id },
     props: work,
@@ -21,108 +19,32 @@ const work = Astro.props;
 const { Content } = await render(work);
 ---
 
-<!DOCTYPE html>
-<html lang="ja">
-  <head>
-    <BaseHead
-      title={work.data.title}
-      description={work.data.summary ?? ""}
-      noIndex={true}
-    />
-    <style>
-    main {
-      width: calc(100% - 2em);
-      max-width: 100%;
-      margin: 0;
-    }
-    .hero-image {
-      width: 720px;
-      max-width: calc(100% - 2em);
-      margin: auto;
-      padding: 0 1em;
-    }
-    .hero-image img {
-      display: block;
-      width: 100%;
-      height: auto;
-      margin: 0 auto;
-      border-radius: 12px;
-      box-shadow: var(--box-shadow);
-    }
-    .prose {
-      width: 720px;
-      max-width: calc(100% - 2em);
-      margin: auto;
-      padding: 1em;
-      color: rgb(var(--gray-dark));
-    }
-    .title {
-      margin-bottom: 1em;
-      padding: 1em 0;
-      text-align: center;
-      line-height: 1;
-    }
-    .title h1 {
-      margin: 0 0 0.5em 0;
-    }
-    .date {
-      margin-bottom: 0.5em;
-      color: rgb(var(--gray));
-    }
-    .prose :global(img),
-    .hero-image :global(img) {
-      cursor: zoom-in;
-    }
-    </style>
-  </head>
-
-  <body>
-    <Header />
-    <main>
-      <article>
-        <div class="hero-image">
-          {
-            work.data.heroImage && (
-              <Image
-                width={1020}
-                src={work.data.heroImage}
-                alt=""
-              />
-            )
-          }
-        </div>
-        <div class="prose">
-          <div class="title">
-            <div class="date">
-              {
-                combineDates({
-                  startDate: work.data.startDate,
-                  endDate: work.data.endDate,
-                  aboutYear: work.data.aboutYear,
-                })
-              }
-            </div>
-            {work.data.draft && <span class="inline-block text-sm bg-yellow-400 text-black px-2 py-1 rounded mb-2">DRAFT</span>}
-            <h1>{work.data.title}</h1>
-
-            {
-              work.data.techs && work.data.techs.length > 0
-                && (
-                <TechList techs={work.data.techs} class="justify-center mb-4" />
-              )
-            }
-
-            <hr />
-          </div>
-          <Content />
-        </div>
-      </article>
-    </main>
-    <Footer />
-    <script>
-    import { initImageLightbox } from "@/scripts/imageLightbox";
-
-    initImageLightbox();
-    </script>
-  </body>
-</html>
+<EntryPage
+  title={work.data.title}
+  description={work.data.summary ?? ""}
+  noIndex={true}
+  lang="ja"
+>
+  <EntryArticle
+    title={work.data.title}
+    draft={work.data.draft}
+    heroImage={work.data.heroImage}
+  >
+    <Fragment slot="date">
+      {
+        combineDates({
+          startDate: work.data.startDate,
+          endDate: work.data.endDate,
+          aboutYear: work.data.aboutYear,
+        })
+      }
+    </Fragment>
+    <Fragment slot="meta">
+      {
+        work.data.techs && work.data.techs.length > 0
+          && <TechList techs={work.data.techs} class="justify-center mb-4" />
+      }
+    </Fragment>
+    <Content />
+  </EntryArticle>
+</EntryPage>

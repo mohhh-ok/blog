@@ -1,18 +1,15 @@
 import { type CollectionEntry, getCollection } from "astro:content";
 import { type Category, filterPostsByCategory } from "./categories";
+import { showEntry } from "./utils";
 
 /** 記事一覧の 1 ページの件数（docs/posts.md） */
 export const POSTS_PER_PAGE = 30;
 
 /**
  * 公開日の新しい順に並べた記事。同じ日は id で並べ、ページをまたいで重なったり抜けたりしないようにする。
- * 下書きは dev でだけ出す。
  */
 export const getSortedPosts = async (): Promise<CollectionEntry<"blog">[]> => {
-  const posts = await getCollection(
-    "blog",
-    ({ data }) => import.meta.env.DEV || !data.draft,
-  );
+  const posts = await getCollection("blog", showEntry);
   return posts.sort(
     (a, b) =>
       b.data.pubDate.valueOf() - a.data.pubDate.valueOf() ||

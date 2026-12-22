@@ -5,8 +5,9 @@ import BaseHead from "../../components/BaseHead.astro";
 import Footer from "../../components/Footer.astro";
 import Header from "../../components/Header.astro";
 import { SITE_DESCRIPTION, SITE_TITLE } from "../../consts";
+import { showEntry } from "../../utils";
 
-const works = (await getCollection("works", ({ data }) => import.meta.env.DEV || !data.draft)).sort(
+const works = (await getCollection("works", showEntry)).sort(
   (a, b) => {
     const now = new Date();
     const aEnd = (a.data.endDate ?? (a.data.startDate ? now : new Date(a.data.aboutYear ?? 0, 0))).valueOf();
