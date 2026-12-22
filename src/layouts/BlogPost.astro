@@ -109,6 +109,12 @@ const {
     	padding: 0.3em 1em;
     	border-bottom: 1px solid rgba(var(--gray), 0.4);
     }
+    .prose :global(.wide-table) {
+    	overflow-x: auto;
+    }
+    .prose :global(.wide-table td:not(:first-child)) {
+    	min-width: 6.5em;
+    }
     .title {
     	margin-bottom: 1em;
     	padding: 1em 0;
