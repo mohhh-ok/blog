@@ -1,5 +1,6 @@
 import rss from "@astrojs/rss";
 import { SITE_DESCRIPTION, SITE_TITLE } from "../consts";
+import { PATHS } from "../paths";
 import { getSortedPosts } from "../posts";
 
 export async function GET(context: { site?: URL }) {
@@ -13,7 +14,7 @@ export async function GET(context: { site?: URL }) {
       title: post.data.title,
       description: post.data.description,
       pubDate: post.data.pubDate,
-      link: `${import.meta.env.BASE_URL.replace(/\/$/, "")}/posts/${post.id}/`,
+      link: PATHS.posts.post(post.id),
       categories: post.data.categories,
     })),
   });
