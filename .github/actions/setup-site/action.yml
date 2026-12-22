@@ -12,7 +12,7 @@ runs:
       uses: actions/cache@v6
       with:
         path: .cache/og
-        key: og-cache-${{ hashFiles('src/content/posts/**/*.md', 'src/content/posts/**/*.mdx') }}
+        key: og-cache-${{ hashFiles('src/content/posts/**/*.md', 'src/content/posts/**/*.mdx', 'src/pages/og/**') }}
         restore-keys: |
           og-cache-
 

@@ -9,6 +9,8 @@ import { join } from "node:path";
 const FONT_URL =
   "https://cdn.jsdelivr.net/fontsource/fonts/noto-sans-jp@latest/japanese-700-normal.ttf";
 
+const SIZE = { width: 1200, height: 630 };
+
 const CACHE_DIR = join(process.cwd(), ".cache", "og");
 
 function ensureCacheDir() {
@@ -30,8 +32,92 @@ async function loadFont(): Promise<ArrayBuffer> {
   return data;
 }
 
-function cacheKey(title: string, categories?: string[]): string {
-  const input = JSON.stringify({ title, categories: categories ?? [] });
+function buildCard(title: string, categories: string[]) {
+  return {
+    type: "div",
+    props: {
+      style: {
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        width: "100%",
+        height: "100%",
+        // satori の既定は content-box で、padding の分だけ画像の外へはみ出す
+        boxSizing: "border-box",
+        background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)",
+        padding: "60px",
+        fontFamily: "Noto Sans CJK JP",
+        color: "#ffffff",
+      },
+      children: [
+        {
+          type: "div",
+          props: {
+            style: {
+              display: "flex",
+              fontSize: "48px",
+              fontWeight: 700,
+              lineHeight: 1.4,
+              wordBreak: "break-word",
+              flexGrow: 1,
+              alignItems: "center",
+            },
+            children: title,
+          },
+        },
+        {
+          type: "div",
+          props: {
+            style: {
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginTop: "20px",
+            },
+            children: [
+              {
+                type: "div",
+                props: {
+                  style: {
+                    display: "flex",
+                    gap: "12px",
+                  },
+                  children: categories.map((cat) => ({
+                    type: "div",
+                    props: {
+                      style: {
+                        fontSize: "20px",
+                        padding: "4px 16px",
+                        borderRadius: "9999px",
+                        background: "rgba(255,255,255,0.15)",
+                        color: "#e0e0e0",
+                      },
+                      children: cat,
+                    },
+                  })),
+                },
+              },
+              {
+                type: "div",
+                props: {
+                  style: {
+                    fontSize: "24px",
+                    color: "#a0a0a0",
+                  },
+                  children: "moh",
+                },
+              },
+            ],
+          },
+        },
+      ],
+    },
+  };
+}
+
+// 描く中身の全体から作り、描き方を変えたときに前の画像が使われないようにする
+function cacheKey(card: ReturnType<typeof buildCard>): string {
+  const input = JSON.stringify({ card, size: SIZE, font: FONT_URL });
   return createHash("sha256").update(input).digest("hex");
 }
 
@@ -52,7 +138,8 @@ export const GET: APIRoute = async ({ props, params }) => {
   };
 
   ensureCacheDir();
-  const hash = cacheKey(title, categories);
+  const card = buildCard(title, categories ?? []);
+  const hash = cacheKey(card);
   const slug = params.slug as string;
   const cachePath = join(CACHE_DIR, `${slug.replaceAll("/", "__")}__${hash}.png`);
 
@@ -66,87 +153,9 @@ export const GET: APIRoute = async ({ props, params }) => {
   const font = await loadFont();
 
   const svg = await satori(
+    card,
     {
-      type: "div",
-      props: {
-        style: {
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          width: "100%",
-          height: "100%",
-          background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)",
-          padding: "60px",
-          fontFamily: "Noto Sans CJK JP",
-          color: "#ffffff",
-        },
-        children: [
-          {
-            type: "div",
-            props: {
-              style: {
-                display: "flex",
-                fontSize: "48px",
-                fontWeight: 700,
-                lineHeight: 1.4,
-                wordBreak: "break-word",
-                flexGrow: 1,
-                alignItems: "center",
-              },
-              children: title,
-            },
-          },
-          {
-            type: "div",
-            props: {
-              style: {
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginTop: "20px",
-              },
-              children: [
-                {
-                  type: "div",
-                  props: {
-                    style: {
-                      display: "flex",
-                      gap: "12px",
-                    },
-                    children: (categories ?? []).map((cat) => ({
-                      type: "div",
-                      props: {
-                        style: {
-                          fontSize: "20px",
-                          padding: "4px 16px",
-                          borderRadius: "9999px",
-                          background: "rgba(255,255,255,0.15)",
-                          color: "#e0e0e0",
-                        },
-                        children: cat,
-                      },
-                    })),
-                  },
-                },
-                {
-                  type: "div",
-                  props: {
-                    style: {
-                      fontSize: "24px",
-                      color: "#a0a0a0",
-                    },
-                    children: "moh",
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-    {
-      width: 1200,
-      height: 630,
+      ...SIZE,
       fonts: [
         {
           name: "Noto Sans CJK JP",
@@ -159,7 +168,7 @@ export const GET: APIRoute = async ({ props, params }) => {
   );
 
   const resvg = new Resvg(svg, {
-    fitTo: { mode: "width", value: 1200 },
+    fitTo: { mode: "width", value: SIZE.width },
   });
   const png = resvg.render().asPng();
 
