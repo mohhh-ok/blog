@@ -20,9 +20,13 @@ function ensureCacheDir() {
   }
 }
 
+function sha256(text: string): string {
+  return createHash("sha256").update(text).digest("hex");
+}
+
 async function loadFont(): Promise<ArrayBuffer> {
   ensureCacheDir();
-  const fontPath = join(CACHE_DIR, "NotoSansJP-Bold.ttf");
+  const fontPath = join(CACHE_DIR, `font__${sha256(FONT_URL)}.ttf`);
   if (existsSync(fontPath)) {
     const buf = readFileSync(fontPath);
     return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
@@ -118,8 +122,7 @@ function buildCard(title: string, categories: string[]) {
 
 // 描く中身の全体から作り、描き方を変えたときに前の画像が使われないようにする
 function cacheKey(card: ReturnType<typeof buildCard>): string {
-  const input = JSON.stringify({ card, size: SIZE, font: FONT_URL });
-  return createHash("sha256").update(input).digest("hex");
+  return sha256(JSON.stringify({ card, size: SIZE, font: FONT_URL }));
 }
 
 export const getStaticPaths: GetStaticPaths = async () => {
