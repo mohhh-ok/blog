@@ -12,7 +12,7 @@ AI エージェント(Claude Code・Codex など)を何本も動かしながら�
 
 [アプリをダウンロード](https://moh-tech.net/tomarigi/desktop/) / [GitHub](https://github.com/mohhh-ok/tomarigi-desktop)(MIT)
 
-2026/07 に Chrome 拡張として作り始め、2026/09 からはデスクトップアプリとしてオープンソースで公開している。2026/12 時点で v0.28.1 まで出している。
+2026/07 に Chrome 拡張として作り始め、2026/09 にデスクトップアプリに作り替えて、オープンソースで公開した。2026/12/21 時点の最新版は v0.32.0。
 
 ## できること
 
