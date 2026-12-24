@@ -6,33 +6,39 @@ topics: ["ai", "embedding", "rag", "llm", "マルチモーダル"]
 published: true
 ---
 
-RAG（検索拡張生成）やマルチモーダル検索の精度を左右するのがEmbeddingモデルの選定です。本記事では、画像とテキストを扱うEmbeddingモデルについて、2026年4月時点のベンチマークを調べた結果をまとめます。
+画像とテキストを一緒に検索するためのEmbedding（ベクトル化）モデルを、公開されているベンチマークで比べました。総じて良さそうなのは、Qwen3-VL-2B、Gemini Embedding 2、Voyage Multimodal 3.5の3つです。私が自分で測った結果ではなく、Milvus（ベクトルデータベース）のページにある値を読み解いたものです。
 
-（追記: 本文中でパブリックプレビューと記載しているGemini Embedding 2は、2026年4月下旬にGA・一般提供となりました）
+## 結論
 
-## マルチモーダルモデル
-最近ではテキストのみならず、画像や動画なども入力として扱えるモデルが登場していますが、それらはマルチモーダルモデルと呼ばれます。
+- **自前で運用するなら**: Qwen3-VL-2B。画像とテキストの比較で最も高いスコアでした
+- **Google Cloudを利用しているなら**: Gemini Embedding 2。すぐに導入できます
+- **無難に行くなら**: Voyage Multimodal 3.5かもしれません
 
-今回はマルチモーダルモデルEmbeddingのベンチマークを見ていきます。
+Jina CLIP v2は、この3つの次です。
+
+## 各モデルの特徴
+
+### Qwen3-VL-2B
+オープンソースなので、自前のインフラか、GPU付きのクラウドで運用する形になるかと思います。外部のAPIにデータを送らずに済みます。一方、開発元が中国企業である点は、地政学的リスクとして考慮する必要があります。
+
+### Gemini Embedding 2
+Vertex AIやGemini APIから呼び出すだけで使え、インフラの管理が不要です。既にGoogle Cloudを利用している環境であれば、すぐに導入できます。
+
+2026年4月5日現在はパブリックプレビュー版でした。（追記: 2026年4月下旬にGA・一般提供となりました）
+
+### Voyage Multimodal 3.5
+Voyage AIのAPIとして利用します。
+
+### Jina CLIP v2 / Jina Embeddings v4
+Jinaはオープンソースで提供されており、APIも利用可能です。
+
+## テキストと画像の比較
+
+画像で探すなら、まず見るのはこの表です。テキストのみならず、画像なども入力として扱える「マルチモーダルモデル」を比べています。
 
 ![マルチモーダルEmbeddingモデル選定マップ（2026年4月）](https://raw.githubusercontent.com/mohhh-ok/blog/main/src/content/posts/2026/04-05-multimodal-embedding-models.svg)
 
-## ベンチマークの種類
-一般的なEmbeddingベンチマークは以下かと思います。
-
-- MTEB (Massive Text Embedding Benchmark): テキストEmbedding
-- MMEB (Massive Multimodal Embedding Benchmark): マルチモーダルEmbedding
-
-今回必要なのはMMEBでHugging Faceに掲載されていますが、重要なGemini Embedding 2が漏れています。ですので、他を探してみます。
-
-- CCKM（Cross-modal, Cross-lingual, Key information, MRL）
-
-こちらはMilvus (ベクトルデータベース)のページにあるベンチマークです。MTEBやMMEBで漏れている観点を補っているとされています。Gemini Embedding 2が含まれているので、こちらを参考にしていきます。
-
-https://milvus.io/ja/blog/choose-embedding-model-rag-2026.md
-
-## テキストと画像のEmbedding
-テキストと画像を同じベクトル空間に埋め込む比較は、下記の結果です。
+テキストと画像を同じベクトル空間に埋め込んだ結果は、下記のとおりです。
 
 | モデル | スコア (R@1) | Modality Gap | パラメータ数 |
 |--------|-------------|--------------|------------|
@@ -42,10 +48,13 @@ https://milvus.io/ja/blog/choose-embedding-model-rag-2026.md
 | Jina CLIP v2 | 0.873 | 0.87 | 約1B |
 | CLIP ViT-L-14（2021基準） | 0.768 | 0.83 | 428M |
 
-Qwen, Gemini, Voyageの３強となっています。VoyageはModality Gapは低めなのにGeminiに負けていますが、他の要因で下がっていそうです。Jina CLIP v2が後に続いています。
+Qwen、Gemini、Voyageの3強で、Jina CLIP v2が後に続いています。VoyageはGeminiよりModality Gapが小さいのに、スコアでは負けています。スコアが低い原因は、Modality Gap以外にありそうです。
 
-## MRL、次元数を落とした時の性能
-テキストでの次元数を切り落とした時の比較で、MRL (Matryoshka Representation Learning)で訓練されているかどうかも重要なようです。なおテキストのみで画像は含まれていないため、あくまで参考程度です。
+## 次元数を落とした時の性能
+
+ベクトルの次元数を減らしても、mxbai-embed-large以外はおおむね、それほど劣化しないようです。これには、MRL（Matryoshka Representation Learning、次元数を切り落としても使えるようにする学習方法）で訓練されているかどうかも重要なようです。
+
+テキストのみの比較で画像は含まれていないため、画像も扱う場合はあくまで参考程度です。
 
 | モデル | ρ（フル次元） | ρ（256次元） | 劣化率 |
 |--------|------------|------------|--------|
@@ -56,12 +65,15 @@ Qwen, Gemini, Voyageの３強となっています。VoyageはModality Gapは低
 | OpenAI 3-large | 0.767 | 0.762 | 0.6% |
 | Gemini Embedding 2 | 0.683 | 0.689 | -0.8% |
 
-Gemini Embedding 2のフル次元値が低いのは、テストの種別による可能性があります。また劣化率がマイナスになっていますが、これは誤差の範囲かと思います。表自体の並び替えがフル次元の値で行われており、本来劣化率でソートすべきところではないかと思いますが、意図はわかりません。劣化率で言えばGemini Embedding 2が最も優秀です。ただおおむね、mxbai-embed-large以外はそれほど劣化しないようです。
-
 ![256次元に切り詰めた時の性能劣化（MRL）](https://raw.githubusercontent.com/mohhh-ok/blog/main/src/content/posts/2026/04-05-mrl-dimension-reduction.svg)
 
+表はフル次元の値の順に並んでいます。本来は劣化率でソートすべきではないかと思いますが、意図はわかりません。
+
+劣化率で言えば、Gemini Embedding 2が最も優秀です。マイナスになっているのは、誤差の範囲かと思います。フル次元の値が低い理由ははっきりしませんが、テストの種類が影響した可能性があります。
+
 ## 総合評価
-今回このページでご紹介しなかった指標も含めた総合評価です。
+
+言語をまたぐ検索なども含めて選ぶなら、この表が目安になります。ここまでに紹介しなかった指標も含めた総合評価です。
 
 | モデル | Cross-Modal | Cross-Lingual | Key Info | MRL ρ |
 |--------|------------|--------------|----------|--------|
@@ -76,21 +88,17 @@ Gemini Embedding 2のフル次元値が低いのは、テストの種別によ�
 | mxbai-embed-large | — | 0.120 | 0.660 | 0.815 |
 | nomic-embed-text | — | 0.154 | 0.633 | 0.780 |
 
-Gemini Embedding 2のMRL ρの値が違いますがミスかもしれません。
+Gemini Embedding 2のMRL ρは、前の表のフル次元の値（0.683）と違いますが、ミスかもしれません。
 
-## まとめ
-Qwen3-VL-2B, Gemini Embedding 2, Voyage Multimodal 3.5の３つあたりが総じて良さそうかなと思いました。Jina CLIP v2はその次ですね。それぞれ見てみます。
+## 参考にしたベンチマーク
 
-### Qwen3-VL-2B
-オープンソースなので自前のインフラか、GPU付きのクラウドで運用する形になるかと思います。APIではないので情報が漏れない設計ですが、中国企業開発のため地政学的リスクを考慮する必要があります。
+この記事の値は、Milvusのページにある CCKM（Cross-modal, Cross-lingual, Key information, MRL）のものです。元の値を確かめたい場合は、こちらをご覧ください。
 
-### Gemini Embedding 2
-Google CloudのAPIとして利用できるため、インフラの管理が不要です。Vertex AIやGemini APIから呼び出すだけで使えるので、既にGoogle Cloudを利用している環境であればすぐに導入できます。ただし2026年4月5日現在パブリックプレビュー版なので、そこは注意が必要です。
+https://milvus.io/ja/blog/choose-embedding-model-rag-2026.md
 
-（追記: 2026年4月下旬にGA・一般提供となりました）
+一般的なEmbeddingのベンチマークは、以下の2つかと思います。
 
-### Voyage Multimodal 3.5
-無難に行くと、これが一番いいかもしれません。Voyage AIのAPIとして利用します。
+- MTEB (Massive Text Embedding Benchmark): テキストのEmbedding
+- MMEB (Massive Multimodal Embedding Benchmark): マルチモーダルのEmbedding
 
-### Jina CLIP v2 / Jina Embeddings v4
-Jinaはオープンソースで提供されており、APIも利用可能です。
+画像も扱うモデルを比べるのはMMEBです。MMEBはHugging Faceに掲載されています。ただ、重要なGemini Embedding 2が漏れていたため、これを含むCCKMを参考にしました。CCKMは、MTEBやMMEBで漏れている観点を補っているとされています。

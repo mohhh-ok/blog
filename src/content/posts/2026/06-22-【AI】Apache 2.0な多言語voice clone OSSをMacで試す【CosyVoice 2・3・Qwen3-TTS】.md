@@ -371,4 +371,4 @@ Alibaba Cloud の **DashScope API** 経由で使う場合は別です。音声�
 - Qwen3-TTS: [GitHub](https://github.com/QwenLM/Qwen3-TTS) / [HF Models](https://huggingface.co/Qwen) / [公式 blog](https://qwen.ai/blog?id=qwen3tts-0115)
 - Qwen3-TTS 技術レポート: [arXiv:2601.15621](https://arxiv.org/abs/2601.15621)
 - Cloud Run pricing: [Google Cloud](https://cloud.google.com/run/pricing)
-- 06-20 の前回記事: [10秒音声で7言語ゼロショット生成比較](/posts/2026/06-20-【AI】10秒音声で7言語ゼロショット生成比較【F5・XTTS・OpenVoice・ElevenLabs】)
+- 06-20 の前回記事: [10秒音声で7言語ゼロショット生成比較](/blog/posts/2026/06-20-ai10%E7%A7%92%E9%9F%B3%E5%A3%B0%E3%81%A77%E8%A8%80%E8%AA%9E%E3%82%BC%E3%83%AD%E3%82%B7%E3%83%A7%E3%83%83%E3%83%88%E7%94%9F%E6%88%90%E6%AF%94%E8%BC%83f5xttsopenvoiceelevenlabs/)

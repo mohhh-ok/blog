@@ -6,19 +6,28 @@ topics: ["anthropic", "ai", "typescript", "claude", "aiエージェント"]
 published: true
 ---
 
-## Managed Agents
+AnthropicのManaged Agentsを、macOSのCLIとTypeScriptで試しました。リサーチエージェントを作って実行し、結果が出力されるところまで進めました。手軽にAIサービスをクラウドで作成できて、便利そうです。
 
-Anthropicが新しいサービス、Managed Agentsを始めました。まだ本番ではありませんが、高いポテンシャルを秘めていると思います。
+## Managed Agentsの概要
 
-Claude Managed Agentsは、自律型AIシステムを構築するためのインフラを提供するサービスです。これまで業務自動化の障壁となっていた複雑なプロセスを大幅に簡素化します。
+Claude Managed Agentsは、自律型AIシステムを構築するためのインフラを提供する、Anthropicの新しいサービスです。業務自動化の障壁となっていた複雑なプロセスを、大幅に簡素化します。
+
+サービスはまだ本番の段階ではありませんが、高いポテンシャルを秘めていると思います。
 
 ![Managed Agentsの構成](https://raw.githubusercontent.com/mohhh-ok/blog/main/src/content/posts/2026/04-09-managed-agents-structure.svg)
 
-## インストール
+## 構築方法の選択肢
 
-下記URLを参考に進めていきます。MacOSです。
+エージェントを動かすには、リモート環境の構築が必要です。GUIとCLIの方法があります。
 
-https://platform.claude.com/docs/en/managed-agents/quickstart
+- GUI：下記URLから、ぽちぽち操作して構築できそうです（今回は試していません）
+  https://platform.claude.com/workspaces/default/agent-quickstart
+- CLI：公式の手順に従って、コマンドで構築します。今回はこちらで進めます
+  https://platform.claude.com/docs/en/managed-agents/quickstart
+
+## CLIとAPIキーの準備
+
+まずインストールします。
 
 ```sh
 brew install anthropics/tap/ant
@@ -26,11 +35,11 @@ xattr -d com.apple.quarantine "$(brew --prefix)/bin/ant"
 ant --version
 ```
 
-APIキーを取得します。
+下記URLでAPIキーを取得します。
 
 https://platform.claude.com/settings/workspaces/default/keys
 
-.envを準備します。
+環境変数を書くファイル、.envを準備します。
 
 ```sh
 touch .env
@@ -46,17 +55,9 @@ AGENT_ID=あとで書き込む
 ENVIRONMENT_ID=あとで書き込む
 ```
 
-## リモート構築
+## エージェントの作成
 
-リモート環境を構築する必要があります。下記URLからGUIでぽちぽちできそうです。
-
-https://platform.claude.com/workspaces/default/agent-quickstart
-
-ただ今回は公式の手順に従って、CLIで進めていきます。
-
-### エージェントと環境を構築する
-
-まず.env.shから環境変数を有効にしておきます。
+.envから環境変数を有効にしておきます。
 
 ```sh
 set -a
@@ -64,7 +65,7 @@ source .env
 set +a
 ```
 
-公式のサンプルはコーディングエージェントですが、今回はリサーチエージェントを作ってみます。modelの指定はエラー回避のためオブジェクト形式にしています。
+公式のサンプルはコーディングエージェントですが、今回はリサーチエージェントを作ってみます。modelは、エラーを避けるためオブジェクト形式で指定します。
 
 ```sh
 ant beta:agents create \
@@ -74,9 +75,11 @@ ant beta:agents create \
   --tool '{type: agent_toolset_20260401}'
 ```
 
-出力結果からidを.envのAGENT_IDに記録しておきます。
+出力結果のidを、.envのAGENT_IDに記録しておきます。
 
-続いて実行環境を作成します。
+## 実行環境の作成
+
+続いて、実行環境を作成します。
 
 ```sh
 ant beta:environments create \
@@ -84,12 +87,11 @@ ant beta:environments create \
   --config '{type: cloud, networking: {type: unrestricted}}'
 ```
 
-出力結果からidを.envのENVIRONMENT_IDに記録しておきます。
+出力結果のidを、.envのENVIRONMENT_IDに記録しておきます。
 
+## TypeScriptでの実行
 
-## TypeScriptで実行する
-
-まずTypeScriptのためにパッケージをインストールします。
+必要なパッケージをインストールします。
 
 ```sh
 npm i @anthropic-ai/sdk dotenv zod
@@ -170,10 +172,6 @@ main();
 npx tsx main.ts
 ```
 
-実行結果が出力されました。以下のURLからも確認できるようになります。
+実行結果が出力されました。結果は以下のURLからも確認できます。
 
 https://platform.claude.com/workspaces/default/sessions
-
-## まとめ
-
-Managed Agentsは、手軽にAIサービスをクラウドで作成できて便利そうです。

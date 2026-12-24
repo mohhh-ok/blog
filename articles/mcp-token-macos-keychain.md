@@ -6,9 +6,13 @@ topics: ["claudecode", "mcp", "macos", "security"]
 published: true
 ---
 
-## MCPサーバーのトークン
+MCPサーバーには、パスワードをテキストファイルに平文で保存するものがあります。これはさすがに厳しいと思い、対策をしてみました。パスワード（トークン）は、macOS Keychainに保存します。
 
-MCPサーバーはテキストファイルに平文でパスワードを保存するものがあります。たとえばChatworkの場合、以下のようになっています。
+![平文保存をやめてKeychainからMCPサーバーへトークンを渡す流れ](https://raw.githubusercontent.com/mohhh-ok/blog/main/src/content/posts/2026/05-13-mcp-token-keychain.svg)
+
+## 平文保存の例
+
+たとえばChatworkの場合、以下のようになっています。
 
 https://github.com/chatwork/chatwork-mcp-server
 
@@ -26,15 +30,11 @@ https://github.com/chatwork/chatwork-mcp-server
 }
 ```
 
-Slack、GitHub、Notionなども同じ手法だそうです（AI談）
+Slack、GitHub、Notionなども同じ手法だそうです（AI談）。
 
-これはさすがに厳しいと思い、対策をしてみます。
+## Keychainを使う手順
 
-![平文保存をやめてKeychainからMCPサーバーへトークンを渡す流れ](https://raw.githubusercontent.com/mohhh-ok/blog/main/src/content/posts/2026/05-13-mcp-token-keychain.svg)
-
-## macOS Keychainで対策する
-
-### 1. トークンをKeychainに保存
+### 1. トークンの保存
 
 トークンをmacOS Keychainに保存します。
 
@@ -42,21 +42,25 @@ Slack、GitHub、Notionなども同じ手法だそうです（AI談）
 security add-generic-password -a "$USER" -s chatwork-api-token -w 'YOUR_TOKEN'
 ```
 
-`-a` はアカウント名、`-s` はサービス名（あとで取り出すときのキー）、`-w` がパスワード（トークン本体）です。
+- `-a`：アカウント名
+- `-s`：サービス名（あとで取り出すときのキー）
+- `-w`：パスワード（トークン本体）
 
 重複登録をしようとすると、already existsで弾かれます。その場合は別のサービス名を使用してください。
 
-確認してみます。
+### 2. 保存の確認
+
+以下のコマンドで、保存したトークンを取り出します。
 
 ```sh
 security find-generic-password -a "$USER" -s chatwork-api-token -w
 ```
 
-成功すれば、無事に先ほど入れたトークンが出力されます。
+成功すれば、先ほど入れたトークンが出力されます。
 
-### 2. Claude Codeに追加する
+### 3. Claude Codeへの追加
 
-以下のコマンドで追加します。
+以下のコマンドで、MCPサーバーを追加します。
 
 ```sh
 claude mcp add chatwork \
@@ -64,10 +68,9 @@ claude mcp add chatwork \
   -- sh -c 'CHATWORK_API_TOKEN=$(/usr/bin/security find-generic-password -a "$USER" -s chatwork-api-token -w) exec npx -y @chatwork/mcp-server'
 ```
 
-実行後、`~/.claude/settings.json`に追加されていることが確認できます。
+実行後、`~/.claude/settings.json`で追加されていることが確認できます。
 
-
-## 試してみる
+## 動作確認
 
 以下のようなプロンプトで試すことができます。
 
@@ -75,4 +78,4 @@ claude mcp add chatwork \
 Chatworkで自分の情報を取得して
 ```
 
-取得できればOKです。
+プロンプトで頼んだ内容が取得できればOKです。
