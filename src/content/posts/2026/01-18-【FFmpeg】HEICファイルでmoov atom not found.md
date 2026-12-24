@@ -6,9 +6,9 @@ categories: ["動画"]
 
 こんにちは、フリーランスエンジニアのmohです。
 
-## moov atom not found
+HEICファイルをFFprobe（動画や画像の情報を調べる、FFmpeg付属のコマンド）で読み込もうとしたところ、`moov atom not found`のエラーになりました。原因は、FFmpegが7.0より古く、HEICに対応していなかったことの可能性が高いです。FFmpegを7.0.2に替えたところ、エラーはなくなりました。
 
-HEICファイルは画像ですが中身はmp4だそうで、ファイルの後ろにmoov atomが入っています。こうしたHEICをFFprobeで読み込もうとしたところエラーになりました。
+## エラーの内容
 
 ```sh
 Command failed with exit code 1: ffprobe -v error -select_streams 'v:0' -show_entries 'stream=width,height' -of json /tmp/xxx
@@ -16,25 +16,25 @@ Command failed with exit code 1: ffprobe -v error -select_streams 'v:0' -show_en
 [mov,mp4,m4a,3gp,3g2,mj2 @ 0x5579293bf100] moov atom not found
 ```
 
-これはテストチャンスだ。やっほう（棒読み）。早速該当ファイルを突き止めローカルでのテストコードを書きました。しかしローカルでは成功してしまいます。なぜなのか。
+HEICファイルは画像ですが中身はmp4だそうで、エラーに出ているmoov atomは、ファイルの後ろに入っています。
 
-## HEIC対応は7.0から
+このエラーは、テストコードを書くチャンスだ。やっほう（棒読み）。早速該当ファイルを突き止め、ローカルでのテストコードを書きました。しかしローカルでは成功してしまいます。同じファイルでも、環境によってエラーになったりならなかったりするわけです。
 
-FFmpeg 7.0からHEIC対応になったようです。
+## 原因
+
+FFmpegは7.0からHEIC対応になったようです。それより前はHEIC非対応とのことです。
 
 > Support for HEIF/AVIF still images and tiled still images
 
 https://raw.githubusercontent.com/FFmpeg/FFmpeg/master/Changelog
 
-それ以前ではHEIC非対応とのことです。これが原因の可能性が高いです。
+エラーが出た環境では、Dockerイメージの`node:lts-slim`に`apt-get`でFFmpegをインストールしていました。このFFmpegは、おそらく7より前のバージョンです。
 
-該当の環境ではnode:lts-slimイメージを使用して、apt-getでFFmpegをインストールしています。これはおそらく7以前になっています。
+## 直し方
 
-このため下記のイメージを使います。
+`apt-get`をやめて、下記で配布されているFFmpegを使います。2026年1月18日現在、7.0.2となっています。
 
 https://johnvansickle.com/ffmpeg/
-
-2026年1月18日現在FFmpeg 7.0.2となっています。ビルド時間が長くなることを懸念していたのですが、Claude様によるとapt-getと大して変わらないそうですので、安心して移行します。
 
 ```ts
 // daggerを使用
@@ -53,6 +53,8 @@ const FFMPEG_URL = `https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd
 
 これで該当エラーがなくなりました。
 
-## まとめ
+ビルド時間が長くなることを懸念していたのですが、Claude様によると`apt-get`と大して変わらないそうですので、安心して移行しました。
 
-FFmpegは、apt-getではなくせめて7以上を使うのがいいですね。ただしv7.1.1は回転のバグがあるので、上記の7.0.2か、あるいは最新の8系が良いのではないかと思います。
+## バージョンの選び方
+
+HEICを扱うなら、FFmpegは`apt-get`で入れるのではなく、せめて7以上を使うのがいいですね。ただしv7.1.1は回転に関するバグがあるので避け、上記の7.0.2か、あるいは最新の8系が良いのではないかと思います。

@@ -6,45 +6,11 @@ categories: ["TypeScript"]
 
 こんにちは、フリーランスエンジニアのmohです。
 
-## contentEditable
-
-`contentEditable` 属性を使うと、任意の HTML 要素をユーザーが編集できるようにできます。
-
-```html
-<div contentEditable>ここを編集できます</div>
-```
-
-### 改行の問題
-
-contentEditable の要素でEnterキーを押すと、ブラウザ（Chrome）は新しい &lt;div&gt;
-要素を生成して改行を表現します。この挙動が innerText
-で取得したテキストに意図しない空行を生み出します。
-
-
-各プロパティの特性をまとめると以下のとおりです。
-
-| プロパティ | 特性 |
-| --- | --- |
-| `innerText` | 改行が `\n\n`（2つ）になる問題がある |
-| `innerHTML` | `<div>` や `<br>` を含む生の HTML |
-| `textContent` | 改行が失われ、テキストが連結される |
-
-## ブラウザによる挙動の違い
-
-Enter キー押下時の挙動はブラウザによって異なります。以下はAIによるまとめですが、いったんこれで進めます。（chromium覇権を考えるとおそらくほぼ問題ない）
-
-| ブラウザ | Enter時の生成要素 | innerText の改行 |
-| --- | --- | --- |
-| Chrome / Edge | `<div>新行</div>` | `\n\n`（2つ） |
-| Firefox（旧） | `<br>` | `\n`（1つ） |
-| Firefox（新・約60以降） | `<div>` に移行済み | `\n\n`（2つ） |
-| Safari | `<div>新行</div>` | `\n\n`（2つ） |
-
-現代ブラウザはほぼ Chrome と同じ挙動に収束しているため、対応は１パターンで良さそうです。
+`contentEditable` の要素で Enter キーを押して空行を作ると、`innerText` で取得したテキストに余計な改行が入ります。`innerText` を調整する関数を作り、余計な改行を取り除きました。Chrome でテストし、正常に修正できることを確認しています。
 
 ## 余計な改行を除去する関数
 
-innerHTMLかinnerTextのどちらかを調整することになります。innerHTMLは表示制御で使う可能性があるため、今回はinnerTextを使用することにしました。下記のようにします。
+`innerText` で取得したテキストを、次の関数に通します。
 
 ```ts
 /**
@@ -56,12 +22,13 @@ export function fixInnerText(innerText: string): string {
 }
 ```
 
+調整する対象は `innerHTML` と `innerText` のどちらかになります。`innerHTML` は画面の表示に使う可能性があるため、今回は `innerText` を使うことにしました。
 
 ## 結果
 
-innerText, innerHTML, textContent, fixed (fixInnerText使用)の結果は以下のようになります。fixedで正常に修正できることが確認できました。なおChromeでテストしています。
+Chrome でのテスト結果です。右端の列が、上の関数 `fixInnerText` を通した結果です。
 
-| # | innerText | innerHTML | textContent | fixed |
+| # | innerText | innerHTML | textContent | 修正後（fixInnerText） |
 | --- | --- | --- | --- | --- |
 | 1 | "\n" | &lt;br&gt; | "" | "" |
 | 2 | "一行目" | 一行目 | "一行目" | "一行目" |
@@ -70,9 +37,43 @@ innerText, innerHTML, textContent, fixed (fixInnerText使用)の結果は以下�
 | 5 | "一行目\n\n\n三行目" | 一行目&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;三行目&lt;/div&gt; | "一行目三行目" | "一行目\n\n三行目" |
 | 6 | "一行目\n\n\n\n\n四行目" | 一行目&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;四行目&lt;/div&gt; | "一行目四行目" | "一行目\n\n\n四行目" |
 
+この表で `innerText` の改行が余計に増えているのは、中身が空の 1 と、空行を含む 5・6 です。空行のない 2〜4 は、関数を通しても変わりません。
+
+## 改行が増える原因
+
+`contentEditable` は、任意の HTML 要素をユーザーが編集できるようにする属性です。
+
+```html
+<div contentEditable>ここを編集できます</div>
+```
+
+この要素で Enter キーを押すと、ブラウザ（Chrome）は新しい `<div>` 要素を生成して改行を表現します。空行を作ると `<div><br></div>` が入り、`innerText` で取得したテキストでは、空行 1 つにつき改行が 1 つ余計に増えます。
+
+## プロパティごとの特性
+
+`textContent` は改行が失われるため、改行を残したい場合は `innerText` か `innerHTML` を使います。
+
+| プロパティ | 特性 |
+| --- | --- |
+| `innerText` | 空行を含むと、改行が余計に増える問題がある（空行のない改行は `\n` 1 つ） |
+| `innerHTML` | `<div>` や `<br>` を含む生の HTML |
+| `textContent` | 改行が失われ、テキストが連結される |
+
+## ブラウザによる違い
+
+現代のブラウザはほぼ Chrome と同じ挙動に収束しているため、対応は 1 パターンで良さそうです。ただし、私がテストしたのは Chrome だけで、以下の表の Chrome 以外の行は AI によるまとめです。Chrome 系のブラウザが広く使われているため、おそらくほぼ問題ないと見て、いったんこれで進めます。
+
+| ブラウザ | Enter時の生成要素 | innerText の改行 |
+| --- | --- | --- |
+| Chrome | `<div>新行</div>` | `\n`（1つ） |
+| Edge | `<div>新行</div>` | `\n\n`（2つ） |
+| Firefox（旧） | `<br>` | `\n`（1つ） |
+| Firefox（新・約60以降） | `<div>` に移行済み | `\n\n`（2つ） |
+| Safari | `<div>新行</div>` | `\n\n`（2つ） |
+
 ## コード
 
-今回使用したコードは以下になります。AIに作成してもらいました。
+今回使用したコードです。AI に作成してもらいました。
 
 ```tsx
 import { useRef, useState } from "react";

@@ -6,13 +6,11 @@ categories: ["Node.js"]
 
 こんにちは、フリーランスエンジニアのmohです。
 
-## 問題の概要
+Node.jsの画像処理ライブラリ「Sharp」でAVIF画像を変換しようとしたところ、エラーが発生しました。画像は10-bitでした。原因は、ビルド済みで配布されているSharp（プリビルドバイナリ）が、10-bit以上のAVIFの読み込みに対応していないことでした。10-bitのAVIFを読み込むには、FFmpegやImageMagickを使う必要があります。
 
-Node.jsの画像処理ライブラリ「Sharp」でAVIF画像を読み込んで処理しようとしたところ、エラーが発生しました。メタデータの取得は成功するものの、実際の変換処理でエラーとなる現象です。
+## エラーの内容
 
-## エラーの再現
-
-以下のコードで問題を再現できます。
+メタデータの取得は成功し、実際の変換処理でエラーになります。以下のコードで再現できます。
 
 ```ts
 import sharp from "sharp";
@@ -34,8 +32,6 @@ async function test() {
 
 test();
 ```
-
-### 出力結果
 
 メタデータは正常に取得できます。
 
@@ -71,11 +67,21 @@ test.avif: bad seek to 13917
 heif: Invalid input: Unspecified: Bitstream not supported by this decoder (2.0)
 ```
 
-## 原因の特定
+メタデータが取れても、変換できるとは限りません。
 
-### 10-bit AVIFの確認
+## 原因
 
-`heif-info`コマンドで画像の詳細を確認します。
+プリビルドのSharpが対応しているAVIFは、8-bit depth（ビット深度）のみです。公式ドキュメントには次のように書かれています。
+
+> Prebuilt binaries limit AVIF support to the most common 8-bit depth.
+
+参考: [Sharp Changelog v0.28.0](https://sharp.pixelplumbing.com/changelog/v0.28.0/)
+
+関連issue: https://github.com/lovell/sharp/issues/2688
+
+## 画像の確認方法
+
+ビット深度は、画像の詳細を表示する`heif-info`コマンドで確認できます。
 
 ```sh
 % heif-info -d test.avif | grep bit
@@ -84,21 +90,13 @@ heif: Invalid input: Unspecified: Bitstream not supported by this decoder (2.0)
 | | | twelve_bit: 0
 ```
 
-この結果からも、10-bit depth（ビット深度）のAVIF画像であることが判明しました。
+今回の画像は10-bitでした。手元の画像も10-bit以上なら、プリビルドのSharpでは読み込めません。
 
-### Sharpの制限
+## 対処法
 
-Sharpの公式ドキュメントによると、プリビルドバイナリでは8-bit depthのAVIFのみサポートされています。
+10-bitのAVIFは、Sharpの代わりに、10-bitに対応しているFFmpegやImageMagickで変換します。
 
-> Prebuilt binaries limit AVIF support to the most common 8-bit depth.
-
-参考: [Sharp Changelog v0.28.0](https://sharp.pixelplumbing.com/changelog/v0.28.0/)
-
-関連issue: https://github.com/lovell/sharp/issues/2688
-
-つまり、**プリビルドSharpは10-bit以上のAVIF画像の入力（デコード）に対応していない**ことが原因でした。
-
-## Sharp v0.33.3での10-bit出力対応
+## 10-bit出力の対応状況
 
 2024年3月リリースのv0.33.3から、10-bit/12-bit AVIFの**出力**には対応しています（[PR #4036](https://github.com/lovell/sharp/pull/4036)）。
 
@@ -109,16 +107,8 @@ await sharp(input)
   .toFile(output);
 ```
 
-ただし、これはあくまで**出力のみ**の対応のようです。またプリビルドバイナリでは8ビットのみサポートされているため、10ビットや12ビットを使用するには--build-from-sourceでソースからビルドする必要があるようです。
+ただし、対応したのは**出力のみ**で、入力は未対応のようです。v0.33.3に上げても、今回のエラーの解決にはなりません。
 
-## 解決策
-
-FFmpegやImageMagickは10-bitに対応しているため、それらで変換するか、Sharpから乗り換える必要があります。
-
-## まとめ
-
-- Sharp v0.33.3で10-bit AVIF**出力**には対応したが、**入力**は未対応
-- プリビルドバイナリは8-bitのみ（入力・出力とも）
-- 10-bit AVIF画像を読み込むにはFFmpegやImageMagickを使用する
+また、プリビルドバイナリは出力も8-bitのみです。10-bitや12-bitで出力するには、`--build-from-source`を付けてソースからビルドする必要があるようです。
 
 iPhoneが標準で10-bit撮影する時代に、Sharpの入力対応が待たれます。

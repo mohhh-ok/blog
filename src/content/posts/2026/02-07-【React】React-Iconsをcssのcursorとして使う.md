@@ -6,24 +6,11 @@ categories: ["React"]
 
 こんにちは、フリーランスエンジニアのmohです。
 
-## 目的
-
-React Iconsのアイコンを、スタイルを当てた上でマウスカーソルに使用します。
-
-## React Icons
-
-
-React Iconsは、Font Awesome、Material Design Icons、Ioniconsなど、人気のあるアイコンライブラリを統一的なインターフェースで使用できるライブラリです。SVGベースで提供されるため、サイズやカラーを自由に変更できます。
-
-https://react-icons.github.io/react-icons/
-
-## renderToStaticMarkup
-
-renderToStaticMarkupは、要素をHTML文字列に変換します。`react-dom/server`からインポートしますが、クライアントでも普通に使える便利ユーティリティです。
+React Iconsのアイコンは、スタイルを当てた上でマウスカーソルに使用できます。アイコンをHTML文字列にしてからdataURLに変換し、マウスカーソルに使います。変換には`react-dom/server`の`renderToStaticMarkup`を使います。
 
 ## コード
 
-以下のコードでは、useEffect内でReact IconsのアイコンをdataURLに変換しています。
+以下のコードでは、`useEffect`内でReact IconsのアイコンをdataURLに変換しています。
 
 ```tsx
 import { useEffect, useState } from "react";
@@ -51,3 +38,13 @@ export default function App() {
   );
 }
 ```
+
+## renderToStaticMarkupの役割
+
+`renderToStaticMarkup`は、要素をHTML文字列に変換します。`react-dom/server`からインポートしますが、クライアントでも普通に使える便利ユーティリティです。そのため、上のコードのように`useEffect`内で呼び出せます。
+
+## React Iconsの特徴
+
+React Iconsは、Font Awesome、Material Design Icons、Ioniconsなど、人気のあるアイコンライブラリを統一的なインターフェースで使用できるライブラリです。SVGベースで提供されるため、サイズやカラーを自由に変更できます。
+
+https://react-icons.github.io/react-icons/

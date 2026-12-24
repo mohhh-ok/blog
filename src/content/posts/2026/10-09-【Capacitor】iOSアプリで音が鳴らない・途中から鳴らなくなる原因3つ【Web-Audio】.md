@@ -7,27 +7,33 @@ tags: ["Capacitor", "iOS", "Web Audio", "Bun"]
 
 こんにちは、フリーランスエンジニアのmohです。この記事はほとんどAIが書いたものを、私が加筆修正しています。検証不十分な部分もあるかと思いますが、ご容赦ください。ご指摘等ございましたら、Github issueか、Xでお願いいたします。
 
-個人開発の日本語学習アプリを Capacitor で iOS アプリにしています。画面は web をアプリに同梱し、音（かなの発音・効果音・キャラの声）は Web Audio の AudioContext で鳴らしています。新しい版を TestFlight で試したところ、ブラウザでは鳴る音が iPhone のアプリでは鳴りませんでした。原因は 3 つ重なっていて、どれも iOS のアプリでしか起きません。同じ構成の人が踏みそうなので記録しておきます。
+Capacitor で iOS アプリにした日本語学習アプリで、ブラウザでは鳴る音が iPhone では鳴りませんでした。音の原因は、同梱した音声の取得と、画面ロック後の再生の 2 つでした。3 つ目はビルド手順の誤りで、こちらは音ではなく、課金まわりと単語帳の画面が空になりました。
 
 ## 結論
 
-- **同梱の mp3 を fetch すると、iOS では status が 0 になる。** Capacitor の iOS は、同梱ファイルのうち音声・動画の拡張子にだけ HTTP ではない応答を返します。`if (!res.ok) throw` と書いていると、同梱の音声は 1 つも鳴りません。中身は取れているので、`res.ok || res.status === 0` で受ければ鳴ります
-- **画面をロックして戻ると、AudioContext は state が `running` のまま時計だけ止まる。** 何を鳴らしても音が出ず、鳴り終わりのイベントも来ません。state で見分けられないので `resume()` では戻らず、アプリを再起動するまでこのままです。画面が一度隠れたら、次のタップで AudioContext を作り直すと鳴りました
-- **ビルドを `.env` の無い場所で回すと、Bun が埋め込む `BUN_PUBLIC_*` が空のまま同梱される。** git worktree でビルドしたせいで課金 SDK の鍵が抜け、課金まわりの画面が空になりました。本番向けのビルドで鍵が空なら止めるようにしました
+音の 2 つは、iOS のアプリでしか起きません。
+
+- **最初から鳴らない：同梱の mp3 を fetch すると、iOS では status が 0 になる。** `if (!res.ok) throw` と書いていると、同梱の音声は 1 つも鳴りません。中身は取れているので、`res.ok || res.status === 0` で受ければ鳴ります
+- **途中から鳴らなくなる：画面をロックして戻ると、AudioContext（Web Audio で音を鳴らす土台）の時計が止まる。** state は `running` のままで、`resume()` では戻りません。画面が一度隠れたら、次のタップで AudioContext を作り直すと鳴りました
+- **画面が空になる：`.env` の無い場所でビルドすると、Bun が埋め込む `BUN_PUBLIC_*` が空のまま同梱される。** 本番向けのビルドで鍵が空なら止めるようにしました
 
 ## 症状
 
-TestFlight の版で、次のことが起きました。マナーモードではありません。
+個人開発のアプリで、web で作った画面をアプリに同梱し、かなの発音・効果音・キャラの声は Web Audio で鳴らしています。TestFlight（Apple のテスト配信）の版で、次のことが起きました。マナーモードではありません。
 
-- 50 音表の発音ボタンを押すと、再生中の表示が一瞬出てすぐ戻り、音は出ない
-- チャットのキャラの声のボタンを押すと、再生中の表示のまま戻らず、音も出ない
-- 修正した版でも、しばらく使っていると途中から鳴らなくなる。アプリを再起動すると戻る
+| 症状 | 原因 |
+|---|---|
+| 50 音表の発音ボタンを押すと、再生中の表示が一瞬出てすぐ戻り、音は出ない | 同梱の音声の取得 |
+| チャットのキャラの声のボタンを押すと、再生中の表示のまま戻らず、音も出ない | ロック後の再生 |
+| 同梱の音声の取得を直した版でも、しばらく使っていると途中から鳴らなくなる。アプリを再起動すると戻る | ロック後の再生 |
 
-端末は iPhone 12・iOS 26.6.1 です。ちなみに WKWebView の User-Agent には「iPhone OS 18_7」と出ていましたが、これは固定値で、実際の OS とは違いました。
+端末は iPhone 12・iOS 26.6.1 です。
 
 ## 同梱の音声の取得
 
-Capacitor の iOS は、`capacitor://localhost/...` の要求を `WebViewAssetHandler.swift` で受けて、アプリに同梱したファイルを返します。このとき音声・動画の拡張子（`isMediaExtension` が mp3・m4a・wav などを判定）だけ、`HTTPURLResponse` ではなく素の `URLResponse` を返しています。
+同梱の音声を fetch して `res.ok` を見ているコードがあれば、iOS のアプリでは鳴っていないと思ってください。status 0 も受けるようにすれば鳴ります。
+
+Capacitor の iOS は、`capacitor://localhost/...` の要求を `WebViewAssetHandler.swift` で受けて、同梱したファイルを返します。このとき音声・動画の拡張子（`isMediaExtension` が mp3・m4a・wav などを判定）だけ、`HTTPURLResponse` ではなく素の `URLResponse` を返しています。
 
 ```swift
 let urlResponse = URLResponse(url: localUrl, mimeType: mimeType, expectedContentLength: data.count, textEncodingName: nil)
@@ -45,7 +51,7 @@ HTTP の応答ではないので、WebKit の fetch では `status` が 0、`ok`
 fetch mp3 status 0 ok false type basic bytes 4652
 ```
 
-中身の 4652 バイトは取れていて、`decodeAudioData` も通ります。私のコードは `if (!res.ok) throw` で失敗にしていたので、かなの発音も効果音も iOS のアプリでは最初から鳴っていませんでした。「再生中の表示が一瞬出てすぐ戻る」のは、失敗して鳴り終わりと同じ扱いになっていたためです。
+中身の 4652 バイトは取れていて、音声に変換する `decodeAudioData` も通ります。私のコードは `if (!res.ok) throw` で失敗にしていたので、かなの発音も効果音も最初から鳴っていませんでした。再生中の表示がすぐ戻ったのは、失敗を鳴り終わりと同じ扱いにしていたためです。
 
 直し方は、音声の応答の判定を 1 か所にまとめて、status 0 も受けることです。
 
@@ -55,13 +61,13 @@ export function isAudioResponseOk(res: Pick<Response, "ok" | "status">): boolean
 }
 ```
 
-普通の cors の fetch で status 0 になるのは、この同梱ファイルの場合くらいです。中身が音声でなければ `decodeAudioData` が失敗するので、壊れた応答を鳴らすことはありません。同梱の音声を fetch して `res.ok` を見ているコードがあれば、iOS のアプリでは鳴っていないと思ってください。
+mode が `cors` の普通の fetch なら、status 0 になるのはこの同梱ファイルの場合くらいです。status 0 を受けても、中身が音声でなければ `decodeAudioData` が失敗するので、壊れた応答を鳴らすことはありません。
 
 ## ロック後の再生
 
-原因 1 を直した版でも、「しばらく使っていると鳴らなくなり、再起動すると戻る」が残りました。わざと起こそうとしても起きず、手がかりは「しばらく放っておいて、また使うと鳴らない」という使い方の話だけでした。そこで、画面をロックして 1〜2 分待つのを試したら再現しました。
+AudioContext を 1 つ作って使い回しているなら、ロックから戻った後に鳴るかを一度試してください。私のアプリでは、画面をロックして 1〜2 分待つと再現しました。
 
-アプリの Debug ビルドに、AudioContext の state と `currentTime` を 15 秒ごとに出すログを入れて、ロックの前後を取ったのが次の表です。
+Debug ビルドで、AudioContext の state と `currentTime`（再生の時計）を 15 秒ごとにログに出し、ロックの前後を取ったのが次の表です。
 
 | 時点 | state | currentTime |
 |---|---|---|
@@ -73,7 +79,7 @@ export function isAudioResponseOk(res: Pick<Response, "ok" | "status">): boolean
 | ロックを外して発音ボタンを押す | running | 48.459 |
 | さらに押す | running | 48.459 |
 
-ロックから戻った後、state は `running` のままなのに、`currentTime` が 48.459 で止まっています。再生を始めても時計が進まないので、音は出ず、`onended` も来ません。チャットの声の「再生中の表示のまま戻らない」もこれでした。
+ロックから戻った後、state は `running` のままなのに、`currentTime` が 48.459 で止まっています。時計が進まないので音は出ず、鳴り終わりのイベント `onended` も来ません。チャットの声の表示が再生中のまま戻らないのもこれでした。
 
 `resume()` は state が `suspended` か `interrupted` のときに呼ぶものなので、`running` と答えている AudioContext には効きません。そこで、画面が一度隠れたら、次のタップで AudioContext を閉じて作り直すことにしました。
 
@@ -101,19 +107,23 @@ export function resumeAppAudio(): AudioContext {
 }
 ```
 
-作り直すと、古い AudioContext で作った GainNode などは使えなくなります。ノードを持っている側は、`node.context` が今の AudioContext と違えば作り直します。デコード済みの AudioBuffer は AudioContext に縛られないので、そのまま使い回せます。
+作り直すと、古い AudioContext で作った GainNode などのノードは使えなくなります。ノードを持っている側は、`node.context` が今の AudioContext と違えば作り直します。デコード済みの AudioBuffer は AudioContext に縛られないので、そのまま使い回せます。
 
-この修正を入れた Debug ビルドで、同じ「ロックして 1〜2 分待つ」を試したら鳴りました。アプリは起動し直しておらず、50 音表の画面のままでした。ただ、ロック中は Mac との接続が切れてログが途切れたので、作り直しが動いたことをログでは見ていません。TestFlight の版でも同じ操作で確かめているところです。AudioContext を 1 つ作って使い回しているなら、ロックから戻った後に鳴るかを一度試してください。
+この修正を入れた Debug ビルドで、同じ「ロックして 1〜2 分待つ」を試したら、アプリを起動し直さずに鳴りました。ただ、ロック中は Mac との接続が切れてログが途切れたので、作り直しが動いたことをログでは見ていません。TestFlight の版でも同じ操作で確かめているところです。
 
 ## ビルド時の鍵の埋め込み
 
-音とは別に、課金まわりの画面（プランと残りポイント）と単語帳の画面が空になる不具合も出ました。こちらは私のビルド手順の誤りです。
+ビルド時に値を埋め込む仕組みは、値が無くてもエラーにならずに通ります。ストアに出すビルドでは、必要な値が入ったかをビルドの中で確かめてください。
 
-アプリの画面のビルドでは、Bun の `Bun.build({ env: "BUN_PUBLIC_*" })` で、`BUN_PUBLIC_` で始まる環境変数を `process.env.X` の位置に値として埋め込んでいます。課金 SDK（RevenueCat）の公開鍵もこの形で渡しています。Bun は起動したディレクトリの `.env` を読むので、作業ツリーの未コミットの変更を避けようと git worktree でビルドしたら、`.env` が無くて鍵が空になりました。埋め込まれなかった `process.env.BUN_PUBLIC_REVENUECAT_APPLE_KEY` は、ビルド後の JS に式のまま残っていました。
+私のアプリでは、課金まわりの画面（プランと残りポイント）と単語帳の画面が空になりました。音とは別の不具合で、私のビルド手順の誤りです。
 
-本番の HTTP ログを見ると、端末から課金と単語帳の API への要求は 200 で返っていて、通信は成功していました。`.env` を入れてビルドし直した版を実機に入れると、両方とも表示されました。なお、シミュレータでは鍵が空でも画面は出たので、鍵が空だと実機でなぜ画面が出なくなるのかまでは確かめていません。
+画面のビルドでは、Bun の `Bun.build({ env: "BUN_PUBLIC_*" })` で、`BUN_PUBLIC_` で始まる環境変数を `process.env.X` の位置に値として埋め込んでいます。課金 SDK（RevenueCat）の公開鍵もこの形で渡しています。
 
-対策として、本番向けのビルドのときは、鍵が空なら止め、ビルド後の JS に鍵の式が残っていても止めるようにしました。
+Bun は起動したディレクトリの `.env` を読みます。私は未コミットの変更を避けようと、git worktree で別に作った作業ツリーでビルドしました。そこに `.env` が無くて鍵が空になり、ビルド後の JS には `process.env.BUN_PUBLIC_REVENUECAT_APPLE_KEY` が式のまま残っていました。
+
+`.env` を入れてビルドし直した版を実機に入れると、両方の画面が表示されました。なお、シミュレータでは鍵が空でも画面は出たので、鍵が空だと実機でなぜ画面が出なくなるのかまでは確かめていません。
+
+対策として、本番向けのビルドでは、鍵が空なら止め、ビルド後の JS に鍵の式が残っていても止めるようにしました。
 
 ```ts
 if (apiOrigin === PRODUCTION_API_ORIGIN && !process.env.BUN_PUBLIC_REVENUECAT_APPLE_KEY) {
@@ -121,8 +131,6 @@ if (apiOrigin === PRODUCTION_API_ORIGIN && !process.env.BUN_PUBLIC_REVENUECAT_AP
   process.exit(1);
 }
 ```
-
-ビルド時に値を埋め込む仕組みは、値が無くてもエラーにならずに通ります。ストアに出すビルドでは、必要な値が入ったかをビルドの中で確かめてください。
 
 ## 同じ構成でやること
 
@@ -135,13 +143,15 @@ if (apiOrigin === PRODUCTION_API_ORIGIN && !process.env.BUN_PUBLIC_REVENUECAT_AP
 
 ## 調べ方
 
+今回使った調べ方です。
+
 ### サーバーのログ
 
-「アプリで何かが出ない」ときは、まずサーバーに要求が届いて正常に返っているかを見ました。今回は全部 200 で返っていたので、API・CORS・認証の線を早く外せました。
+まず、サーバーに要求が届いて正常に返っているかを見ます。今回は課金と単語帳の API への要求が全部 200 で返っていたので、API・CORS・認証の線を早く外せました。
 
 ### シミュレータでの差し替え
 
-シミュレータに入れたアプリの中身は、`xcrun simctl get_app_container <UDID> <bundle id>` で場所が分かり、書き換えられます。`public/index.html` を診断用のページに差し替えれば、再ビルドせずに条件を変えて試せます。原因 1 の status 0 はこれで測りました。
+再ビルドせずに条件を変えて試せます。シミュレータに入れたアプリの中身は、`xcrun simctl get_app_container <UDID> <bundle id>` で場所が分かり、書き換えられます。`public/index.html` を診断用のページに差し替えて、同梱の音声の status 0 を測りました。
 
 ### 実機のログ
 
@@ -154,15 +164,17 @@ DEVICECTL_CHILD_NSUnbufferedIO=YES xcrun devicectl device process launch \
 
 `NSUnbufferedIO=YES` を付けないと、アプリの出力がバッファされて途中から届かなくなりました。最初に付けずに取ったときは、起動直後の 23 行で止まっていました。`devicectl` は `DEVICECTL_CHILD_` を前に付けた環境変数を、起動するアプリに渡します。
 
-注意点として、Capacitor の Debug ビルドはプラグインの呼び出しと戻り値もログに出すので、Preferences に保存したセッションの token などもそのまま出ます。ログはリポジトリの外に置き、使い終わったら消してください。
+Debug ビルドはプラグインの呼び出しと戻り値もログに出すので、プラグインの Preferences に保存したセッションの token などもそのまま出ます。ログはリポジトリの外に置き、使い終わったら消してください。
 
-なお、Capacitor の既定では、Release ビルドは JS の console を出さず、WKWebView の `isInspectable` も false なので Safari の Web インスペクタにつながりません（capacitor.config の `ios.webContentsDebuggingEnabled` を true にすれば Release でもつながる）。私は設定を変えていなかったので、TestFlight の版のままでは JS の様子が見られず、Debug ビルドで再現させました。
+TestFlight の版のままでは、JS の様子を見られませんでした。Capacitor の既定では、Release ビルドは JS の console を出さず、WKWebView（アプリ内の web 画面）の `isInspectable` も false なので、Safari の Web インスペクタにつながりません。capacitor.config の `ios.webContentsDebuggingEnabled` を true にすれば Release でもつながりますが、私は設定を変えていなかったので、Debug ビルドで再現させました。
 
-## 外れた線
+なお、WKWebView の User-Agent には「iPhone OS 18_7」と出ていましたが、これは固定値で、実際の OS とは違いました。OS の版はここでは判断できません。
 
-- CORS: 本番の API は、対象の要求にネイティブの origin（`capacitor://localhost`）を許す応答を返していた
-- iOS の版の違い: iOS 18.1 のシミュレータでも同じように動いた
-- `navigator.audioSession.type = "ambient"`: マナーモードで音を止めるために入れていた指定。シミュレータではこれを入れても AudioContext は running になり、時計も進んだ
+## 原因ではなかった点
+
+- CORS：本番の API は、ネイティブの origin（`capacitor://localhost`）を許す応答を返していた
+- iOS の版の違い：iOS 18.1 のシミュレータでも、動きに違いは無かった
+- `navigator.audioSession.type = "ambient"`：マナーモードで音を止めるために入れていた指定。シミュレータではこれを入れても AudioContext は running になり、時計も進んだ
 
 ## 出典
 

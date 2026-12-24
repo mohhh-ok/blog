@@ -6,11 +6,11 @@ categories: ["開発"]
 
 こんにちは、フリーランスエンジニアのmohです。
 
-Chrome 拡張に音声入力を付けようとして、`webkitSpeechRecognition` が「エラーも出さずに認識結果だけ返さない」状態にはまりました。原因は 2026 年 6 月末リリースの Chrome 150 が入れた仕様変更で、修正は 1 行です。同じ症状を踏む人が世界中にいるはずなので記録しておきます。
+Chrome 拡張に音声入力を付けようとしたら、`webkitSpeechRecognition` がエラーも出さず、認識結果だけを返さない状態にはまりました。原因は、2026 年 6 月末リリースの Chrome 150 に入った仕様変更です。修正は 1 行で済みます。
 
-## TL;DR
+## 直し方
 
-Chrome 150 で `SpeechRecognitionOptions` に `quality` プロパティが追加され、**デフォルトが `"command"`(スマートホーム向けの限定語彙モード)** になりました。quality を指定していない既存コードはこのモードに落ち、自由文の発話に対して `onresult` が interim 含め一切発火しなくなります。
+自由に話した文を認識させるなら、`quality` に `"dictation"` を指定します。
 
 ```js
 const rec = new webkitSpeechRecognition();
@@ -20,11 +20,11 @@ rec.quality = "dictation"; // ← これを足すだけで直る
 rec.start();
 ```
 
-Chrome 149 以前には `quality` プロパティ自体が無いので、この代入は無害な expando になるだけ。分岐なしで常に設定して問題ありません。
+Chrome 149 以前には `quality` プロパティ自体がありません。代入しても使われないプロパティが 1 つ増えるだけで無害なので、バージョンで分岐せず、常に設定して問題ありません。
 
 ## 症状
 
-エラーはでません。イベントを全部購読すると、こうなります:
+エラーは出ません。イベントを全部購読すると、こうなります。
 
 ```
 onstart
@@ -37,38 +37,46 @@ onaudioend
 (このまま何も起きない。回によっては onerror: no-speech)
 ```
 
-マイクのキャプチャも VAD(発話検出)も完全に動いているのに、`onresult` だけがゼロ件。`interimResults: true` なら本来は話している最中から途中経過が流れ続けるので、これは明確な異常です。
+マイクの音の取り込みも発話の検出も完全に動いているのに、認識結果を受け取る `onresult` だけがゼロ件です。`interimResults: true` なら、本来は話している最中から途中経過が流れ続けます。それも来ないなら、この問題を疑ってください。
 
-MDN の公式デモ([speech-color-changer](https://mdn.github.io/dom-examples/web-speech-api/speech-color-changer/))も、執筆時点の Chrome 150 では同じ理由で動きません。「自分のコードが悪いのでは」と疑って公式デモで確認しに行くと、公式デモも死んでいるので「環境が壊れた」と誤診するコースが完成しています。私は完走しました。
+MDN の公式デモ（[speech-color-changer](https://mdn.github.io/dom-examples/web-speech-api/speech-color-changer/)）も、執筆時点の Chrome 150 では同じ理由で動きません。「自分のコードが悪いのでは」と公式デモを確認しに行くと、公式デモも死んでいるので「環境が壊れた」と誤診するコースが完成しています。私は完走しました。
 
-## quality の 3 段階
+## 原因
 
-[仕様の explainer](https://github.com/WebAudio/web-speech-api/blob/main/explainers/quality-levels.md) から:
+Chrome 150 で `SpeechRecognitionOptions` に、認識の用途を選ぶ `quality` プロパティが追加されました。デフォルトは、限られた語彙だけを想定した `"command"` です。`quality` を指定していない既存のコードはこのモードになり、自由に話した文には、途中経過も含めて `onresult` が一切呼ばれなくなります。
+
+選べる値は 3 つです（[仕様の explainer](https://github.com/WebAudio/web-speech-api/blob/main/explainers/quality-levels.md) から）。
 
 | 値 | 想定用途 |
 |---|---|
-| `"command"`(デフォルト) | 短いフレーズ・限定語彙(スマートホーム操作など) |
-| `"dictation"` | 連続発話・一般語彙(SMS・メール入力など) |
-| `"conversation"` | 複数話者・雑音耐性(会議・字幕など) |
+| `"command"`（デフォルト） | 短いフレーズ・限定語彙（スマートホーム操作など） |
+| `"dictation"` | 連続発話・一般語彙（SMS・メール入力など） |
+| `"conversation"` | 複数話者・雑音耐性（会議・字幕など） |
 
-デフォルトが最も制限の強い `"command"` である点、そして [Intent to Ship](http://www.mail-archive.com/blink-dev@chromium.org/msg16460.html) に「web-platform-tests でのカバレッジなし」と明記されたまま全ユーザーに有効化された点が、この破壊的挙動の背景です。ディクテーション用途のコードは全員 `"dictation"` の明示が必要になりました。
+デフォルトは最も制限の強い値です。しかも [Intent to Ship](http://www.mail-archive.com/blink-dev@chromium.org/msg16460.html)（Chrome に機能を入れる前の告知）に、共通テストの web-platform-tests では確かめていないと明記されたまま、全ユーザーに有効化されました。文章を音声で入力させるコードは、どれも `"dictation"` の明示が必要になりました。
 
 ## 最小再現コード
 
-ボタン 2 つで「未指定 vs dictation」を比較できるページを置いておきます:
+ボタン 2 つで、未指定と `"dictation"` を比較できるページを置いておきます。自分の環境で同じ問題が起きるかを確かめられます。
 
 [blog-examples/2026/07-24-web-speech-quality-chrome150](https://github.com/mohhh-ok/blog-examples/tree/main/2026/07-24-web-speech-quality-chrome150)
 
-## おまけ: Chrome 拡張でマイクを使うときの権限の落とし穴
+## 拡張でのマイク許可
 
-本題の調査中に確定させた、拡張 × マイクの権限モデルも書き残しておきます。
+Chrome 拡張で音声入力を作るなら、マイクの許可にも落とし穴があります。調査中に確定させたことを書き残しておきます。
 
-1. **content script から getUserMedia / SpeechRecognition を呼ぶと、マイク許可は「閲覧中サイトのオリジン」に付きます。** ユーザーから見ると「そのニュースサイトがマイクを要求してきた」ように見え、サイトごとに許可が必要。
-2. **拡張ページを iframe で埋め込んでも回避できません。** マイクは delegated permission(許可はトップレベルオリジンが保持し、iframe は `allow` 属性で借りるだけ)なので、埋め込み先サイトごとに許可が要ります。拡張オリジンの iframe にも特例はありません(実機確認済み)。
-3. **正解は offscreen document です。** 拡張のオプションページ(トップレベルの `chrome-extension://` タブ)で一度 getUserMedia を通すと、許可は拡張オリジンに記録される。offscreen document は同じ拡張オリジンなので、以後どのサイトを見ていてもプロンプトなしで getUserMedia できます。offscreen 自身は許可プロンプトを出せないので、「オプションページで 1 回許可」の導線が必須。
-4. **SpeechRecognition は Chrome 135+ なら `start(mediaStreamTrack)` でトラックを直接渡せます。** 認識器が内部で getUserMedia を呼ばなくなるため、offscreen 内でも完結します。offscreen で getUserMedia → `rec.start(track)` + `quality: "dictation"` の組み合わせが、実機(Chrome 150)で end-to-end 動作しました。
+どのサイトでも使えるようにする正解は、offscreen document（拡張が裏で開く、画面に出ないページ）です。手順は次のとおりです。
 
-定番の音声入力拡張が「オプションページでマイクを 1 回許可すれば全サイトで使える」構造になっているのは、この 3 + 4 の形です。
+1. **オプションページでマイクを 1 回許可してもらいます。** 拡張のオプションページ（トップレベルの `chrome-extension://` タブ）で、マイクを使う API の `getUserMedia` を一度通すと、許可は拡張のオリジンに記録されます。offscreen document は許可プロンプトを出せないので、この導線は必須です。
+2. **offscreen document で `getUserMedia` を呼びます。** 同じ拡張オリジンなので、以後はどのサイトを見ていてもプロンプトなしで使えます。
+3. **取得した音声トラックを `start(mediaStreamTrack)` で渡します。** Chrome 135 以降で使えます。`SpeechRecognition` が内部で `getUserMedia` を呼ばなくなるので、offscreen document の中でも完結します。
+
+`rec.start(track)` と `quality: "dictation"` を組み合わせたこの形で、マイクの取得から認識結果が返るまで、実機（Chrome 150）で動作しました。定番の音声入力拡張が、オプションページで 1 回許可すれば全サイトで使えるのも、この形だからです。
+
+次の 2 つの方法では、サイトごとに許可が必要になります。
+
+- **content script（閲覧中のページで動く拡張のスクリプト）から呼ぶ:** `getUserMedia` も `SpeechRecognition` も、マイク許可は閲覧中サイトのオリジンに付きます。ユーザーからは「そのニュースサイトがマイクを要求してきた」ように見えます。
+- **拡張のページを iframe で埋め込む:** マイクの許可を持つのは埋め込み先のサイトで、iframe は `allow` 属性でそれを借りるだけです。拡張オリジンの iframe にも特例はありません（実機確認済み）。
 
 ## 出典
 

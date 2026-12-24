@@ -6,23 +6,54 @@ categories: ["C2PA"]
 
 こんにちは、フリーランスエンジニアのmohです。
 
-## c2patoolがECONNREFUSEDエラー
+C2PAのデータにタイムスタンプを埋め込むために、vitest経由でc2patoolを呼び出すと、タイムスタンプサーバーにアクセスできず`ECONNREFUSED`エラーになりました。原因は、npmのセキュリティ対策ツールであるsafe-chainが設定する`HTTPS_PROXY`環境変数でした。c2patoolに渡すプロキシ関連の環境変数を空にすれば、成功します。
 
-c2paにタイムスタンプを埋め込む場合、タイムスタンプサーバーにアクセスする必要があります。c2patoolを普通に呼び出すと問題なくアクセスできるのですが、vitest経由だとECONNREFUSEDでエラーになりました。
+## 回避策
 
-## Aikidoのsafe-chain
+次のどちらかの方法で、c2patoolにプロキシの環境変数が渡らないようにします。他の環境変数をそのまま使いたいなら方法 1、渡す変数を自分で決めたいなら方法 2 です。どちらも、Node.jsからコマンドを実行するライブラリのexecaを使っています。
 
-昨今のnpmセキュリティの問題から、Aikido Securityのsafe-chainを愛用しています。
+### 方法 1: プロキシ環境変数を空にして渡す
+
+```ts
+const result = await $({
+  env: {
+    HTTPS_PROXY: "",
+    HTTP_PROXY: "",
+    GLOBAL_AGENT_HTTP_PROXY: "",
+  },
+})`c2patool input.jpg -m manifest.json -o output.jpg`;
+```
+
+親プロセスの環境変数を引き継ぐオプション`extendEnv`は、デフォルトで`true`です。そのため、`process.env`の他の変数はそのまま引き継がれつつ、プロキシ関連だけ無効化できます。
+
+### 方法 2: 必要な変数だけ渡す
+
+```ts
+const result = await $({
+  env: {
+    PATH: process.env.PATH!,
+    HOME: process.env.HOME!,
+    C2PA_TA_URL: "http://timestamp.digicert.com",
+  },
+  extendEnv: false,
+})`c2patool input.jpg -m manifest.json -o output.jpg`;
+```
+
+`extendEnv: false`にすると、親プロセスの環境変数を一切引き継がないので確実です。ただし、必要な変数を自分で列挙する必要があります。
+
+## エラーの原因
+
+C2PAのデータにタイムスタンプを埋め込む場合、c2patoolはタイムスタンプサーバーにアクセスする必要があります。vitestを経由せずに呼び出すと、問題なくアクセスできていました。
+
+私は昨今のnpmセキュリティの問題から、Aikido Securityのsafe-chainを愛用しています。npm, pnpm, bunなどのパッケージマネージャーをラップして、遅延などを挿入してくれるツールです。
 
 https://github.com/AikidoSec/safe-chain
 
-これはnpm, pnpm, bunなどのパッケージマネージャーをラップして、遅延などを挿入してくれます。
-
-しかしこのsafe-chainが`HTTPS_PROXY`環境変数を設定するため、c2patoolがタイムスタンプサーバーにアクセスできない状態になっていました。
+このsafe-chainが設定する`HTTPS_PROXY`がc2patoolにも渡り、タイムスタンプサーバーにアクセスできない状態になっていました。
 
 ## 再現テスト
 
-vitest + execa で再現テストを作りました（もちろんAIが）
+vitest + execa で再現テストを作りました（もちろんAIが）。
 
 ```ts
 import { describe, it, expect } from "vitest";
@@ -66,41 +97,10 @@ describe("safe-chain HTTPS_PROXY breaks c2patool timestamp", () => {
 });
 ```
 
-`HTTPS_PROXY` を空にして渡すだけで成功します。問題は safe-chain が注入する環境変数にあることがわかります。
+`HTTPS_PROXY`を空にして渡すだけで成功します。ここから、問題はsafe-chainが注入する環境変数にあることがわかります。
 
-## 回避策
+## safe-chain側の対応
 
-### 方法 1: プロキシ環境変数を空にして渡す
-
-```ts
-const result = await $({
-  env: {
-    HTTPS_PROXY: "",
-    HTTP_PROXY: "",
-    GLOBAL_AGENT_HTTP_PROXY: "",
-  },
-})`c2patool input.jpg -m manifest.json -o output.jpg`;
-```
-
-`extendEnv` はデフォルトで `true` なので、`process.env` の他の変数はそのまま引き継がれつつ、プロキシ関連だけ無効化できます。
-
-### 方法 2: extendEnv: false で必要な変数だけ渡す
-
-```ts
-const result = await $({
-  env: {
-    PATH: process.env.PATH!,
-    HOME: process.env.HOME!,
-    C2PA_TA_URL: "http://timestamp.digicert.com",
-  },
-  extendEnv: false,
-})`c2patool input.jpg -m manifest.json -o output.jpg`;
-```
-
-親プロセスの環境変数を一切引き継がないので確実ですが、必要な変数を自分で列挙する必要があります。
-
-## issueを提出
-
-今回の件はsafe-chainがHTTPS_PROXYを設定していることに起因しているため、issueを提出しました。今後解決されれば不要となりますが、当分はユーザーでの対策は必要かと思います。
+今回のエラーはsafe-chainが設定する`HTTPS_PROXY`が原因なので、issueを提出しました。今後解決されれば回避策は不要となりますが、当分はユーザー側での対策が必要かと思います。
 
 https://github.com/AikidoSec/safe-chain/issues/398

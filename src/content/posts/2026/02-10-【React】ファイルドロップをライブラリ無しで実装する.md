@@ -6,62 +6,17 @@ categories: ["React"]
 
 こんにちは、フリーランスエンジニアのmohです。
 
-## Reactでのファイルドロップ
+Reactのファイルドロップをライブラリ無しで素直に実装すると、ドロップゾーンの中にいるのに「外に出た」と判定されることがあります。原因は、子要素を行き来するたびに`onDragLeave`と`onDragEnter`が起きることです。入った回数と出た回数を数えれば防げます。
 
-Reactでファイルドロップするには、ライブラリを使うのが通常かと思います。ただライブラリをできるだけ削りたい事情がある場合、通常のAPIだけで賄いたいといったことがあります。
+## 実装方法
 
-## ファイルドロップの罠
+色々な対策方法があるかと思いますが、数える方式が一番シンプルかと思います。
 
-ファイルドロップを実装する場合、以下のような流れが思い浮かびます。
+- `onDragEnter`(ドラッグしたまま要素に入ると起きるイベント)でインクリメントする
+- `onDragLeave`(要素から出ると起きるイベント)でデクリメントする
+- 0になれば、全ての要素から出たと判定する
 
-- ドロップ入ったらstateを"over"に
-- ドロップ出たらstateを"idle"に
-- ドロップイベントでファイル処理
-- あれ？簡単じゃね？
-
-しかし単純に実装すると、以下のようになります。
-
-- ドロップ入ったらstateが"over"になる
-- マウスが子要素に入ったらstateが"idle"になる
-- つまりドロップゾーン内にもかかわらずstateが"idle"になってしまう
-
-これは困りました。
-
-## 動作確認
-
-以下のようなコードで確認してみます。
-
-```tsx
-export default function App() {
-  return (
-    <div
-      onDragEnter={(e) => {
-        e.preventDefault();
-        console.log("onDragEnter");
-      }}
-      onDragLeave={(e) => {
-        e.preventDefault();
-        console.log("onDragLeave");
-      }}
-      style={{ width: 500, height: 500, background: "gray" }}
-    >
-      <div style={{ width: 100, height: 100, background: "red" }}>A</div>
-      <div style={{ width: 100, height: 100, background: "blue" }}>B</div>
-    </div>
-  );
-}
-```
-
-すると以下のようになります。
-
-- onDragEnterが発火
-- 子要素の行き来でonDragLeave,onDragEnterが発火
-
-つまり全ての要素で同じイベントが発火していることになります。なるほど確かに、これだと思い通りにいかないことが明白です。
-
-## カウント対策
-
-色々な対策方法があるかと思いますが、カウント方式が一番シンプルかと思います。具体的には、enterでインクリメント、leaveでデクリメントし、0になれば全ての要素から出たと判定します。以下のようにします。
+以下のようにします。
 
 ```tsx
 import { useRef } from "react";
@@ -99,3 +54,47 @@ export default function App() {
 ```
 
 シンプルで良いですね。
+
+ファイルドロップにはライブラリを使うのが通常かと思いますが、ライブラリをできるだけ削りたい事情があって、通常のAPIだけで賄いたいこともあります。
+
+## 単純な実装の問題
+
+ファイルドロップの実装では、以下のような流れが思い浮かびます。
+
+- ドロップゾーンに入ったら、stateを`"over"`にする
+- ドロップゾーンから出たら、stateを`"idle"`にする
+- ドロップのイベントでファイルを処理する
+
+あれ?簡単じゃね?と思いますが、単純に実装すると、マウスが子要素に入ったところでstateが`"idle"`になります。ドロップゾーンの中にいるのに、外に出た扱いになってしまうわけです。これは困りました。
+
+## イベントの動作確認
+
+以下のようなコードで確認してみます。
+
+```tsx
+export default function App() {
+  return (
+    <div
+      onDragEnter={(e) => {
+        e.preventDefault();
+        console.log("onDragEnter");
+      }}
+      onDragLeave={(e) => {
+        e.preventDefault();
+        console.log("onDragLeave");
+      }}
+      style={{ width: 500, height: 500, background: "gray" }}
+    >
+      <div style={{ width: 100, height: 100, background: "red" }}>A</div>
+      <div style={{ width: 100, height: 100, background: "blue" }}>B</div>
+    </div>
+  );
+}
+```
+
+すると以下のようになります。
+
+- 入ったときに`onDragEnter`が起きる
+- 子要素を行き来すると、`onDragLeave`と`onDragEnter`が起きる
+
+つまり、ドロップゾーンでも子要素でも、出入りのたびにイベントが起きています。なるほど確かに、これだと`onDragLeave`が起きただけでは、ドロップゾーンの外に出たとは判定できません。

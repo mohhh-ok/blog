@@ -6,59 +6,31 @@ categories: ["AI"]
 
 こんにちは、フリーランスエンジニアのmohです。
 
-## Claude Codeの並列実行
+Claude Codeを複数のウィンドウで並列に動かすと、PlanModeでは同じタスクを取り合ってしまうことがあります。そこで、タスクを管理する小さなHTTPサーバーを立て、PlanModeでも使える`curl`のGETで操作させました。これで、複数のClaude Codeがタスクを重複なく処理できるようになりました。
 
-Claude Codeの並列実行を行うことで、開発スピードが格段に上昇します。いくつか方法があります。
+## タスクが重なる原因
 
-worktreeはローカルのnodeモジュールや設定ファイルが引き継がれず環境構築が必要になるケースがあり、tmuxはUI自体が使いにくくオーケストレーションの管理が煩雑になりがちです。
- 
-## そもそもの問題
-
-並列実行が使いにくい原因の一つに、PlanModeがあります。以下のような場合
+Claude Codeを並列実行すると、開発スピードが格段に上昇します。ただ、次のような使い方をPlanModeですると、それぞれのタスクが被ってしまう可能性があります。
 
 - タスクをとりあえずメモしておく
 - それを並列で消化していく
 
-といったケースの場合、並列実行したPlanModeでは、それぞれのタスクが被ってしまう可能性があります。PlanModeはファイル操作ができず、状態共有の手段がないためです。
+PlanMode(実行の前に計画を立てるモード)はファイル操作ができず、どのタスクに着手したかをほかのウィンドウと共有する手段がないためです。
 
-## PlanModeでもcurlのGETは使える
+## 解決の仕組み
 
-curlのGET系は使えるため、サーバーを立ててGETで副作用を持たせることでこれを解決できます。なおWebFetchはlocalhostに使用できないため、curlでAPIを叩かせます。
+PlanModeでも`curl`のGET系は使えます。そこで、GETで呼ばれたらタスクの追加や状態の変更まで行うサーバーを立てます。
 
-## 流れ
+Claude CodeのWebFetch(Webページを取得する機能)はlocalhostに使用できないため、`curl`でAPIを叩かせます。
 
-### セットアップ
+## セットアップ
 
-後述するプロンプトを使用して、セットアップします。
+1. 下のプロンプトをClaude Codeに渡して、サーバーを構築する
+2. サーバーを起動する: `cd agent-task-server && pnpm start`
+3. スキル(Claude Codeに手順を覚えさせるファイル)が`.claude/skills/agent-task-server/SKILL.md`に生成される
+4. 別ウィンドウのClaude Codeから`/agent-task-server`で呼び出せる
 
-1. プロンプト（後述）をClaude Codeに渡してサーバーを構築
-2. サーバーを起動: `cd agent-task-server && pnpm start`
-3. スキルが `.claude/skills/agent-task-server/SKILL.md` に生成される
-4. 別ウィンドウのClaude Codeから `/agent-task-server` で呼び出せる
-
-
-### 使用する
-
-以下のようにして使います。PlanModeでも使えます。
-
-```
-/agent-task-server タスクXXを追加して
-/agent-task-server タスクYYを追加して
-/agent-task-server タスクZZを追加して
-```
-
-のようにタスクを追加します。実行するには下記のように単に呼び出せばOKです。
-
-```
-/agent-task-server
-```
-
-複数のClaude Codeウィンドウを開き、それぞれで /agent-task-server を実行すると、各インスタンスが /tasks/next → /tasks/claim → /tasks/doneの順でタスクを消化していきます。HTTPサーバーがアトミック性を担保するため、同じタスクを2つのインスタンスが取り合うことがなくなります。
- 
- 
-## プロンプト
-
-以下のようなプロンプトでサーバーを作り、目的を達成できました。
+私は、以下のようなプロンプトでサーバーを作り、目的を達成できました。
 
 ````md
 # Claude Code マルチエージェント タスクサーバー実装
@@ -158,6 +130,29 @@ GET /tasks/status   進捗サマリー
 ```
 ````
 
+## 使い方
 
- 
-これで複数Claude Codeインスタンスでタスクをアトミックに処理できるようになりました。
+PlanModeでも使えます。タスクは次のように追加します。
+
+```
+/agent-task-server タスクXXを追加して
+/agent-task-server タスクYYを追加して
+/agent-task-server タスクZZを追加して
+```
+
+実行するには、下記のように単に呼び出せばOKです。
+
+```
+/agent-task-server
+```
+
+並列で消化するには、複数のClaude Codeウィンドウを開き、それぞれで`/agent-task-server`を実行します。各ウィンドウのClaude Codeが、`/tasks/next` → `/tasks/claim` → `/tasks/done`の順でタスクを消化していきます。
+
+HTTPサーバーは、タスクの確保の途中にほかの要求を割り込ませない(アトミック性)ため、同じタスクを2つのClaude Codeが取り合うことがなくなります。
+
+## ほかの並列実行の方法
+
+並列実行にはほかの方法もありますが、それぞれ次の手間があります。
+
+- **worktree**(Gitの作業ディレクトリを分ける機能): ローカルのnodeモジュールや設定ファイルが引き継がれず、環境構築が必要になるケースがある
+- **tmux**(端末を複数の画面に分けるツール): UI自体が使いにくく、複数のClaude Codeの管理が煩雑になりがち

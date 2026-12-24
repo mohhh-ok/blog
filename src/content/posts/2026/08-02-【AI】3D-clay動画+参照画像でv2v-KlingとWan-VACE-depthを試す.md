@@ -6,29 +6,165 @@ categories: ["AI"]
 
 こんにちは、フリーランスエンジニアのmohです。この記事はほぼAIで、私は概要しか理解しておりません。
 
-Three.js で作った質感なしの 3D 動画 (clay render) と参照画像を fal.ai の video-to-video に食わせて、写実的な短尺動画が作れるか触ってみた作業記録です。コードと全アセットは [blog-examples](https://github.com/mohhh-ok/blog-examples/tree/main/2026/08-02-3d-proxy-to-vace-video) に置いています。
+Three.js で作った質感なしの 3D 動画 (clay render) と参照画像を fal.ai に渡し、写実的な短い動画が作れるか試しました。Kling O3 Edit は、参照画像の構図や人物まで動画に持ち込みました。Wan VACE の depth では冒頭の余計な飛行機は抑えられましたが、後半に出てくる 1 機は消せませんでした。
 
-## 何をしたかったか
+## 結論
 
-AI 動画はガチャ要素が大きいので、できるだけ確定要素を積んでから生成にかけたい。生成が軽いテクスチャなしの 3D 動画に、見た目のほうは参照画像として別で渡せば、思い通りの動画が作れるんじゃないか、というのが今回の発想です。
+- **Kling O3 Edit**: 質感は写実になります。ただ、参照画像に写っている物が登場物として足されるようなので、数や出る時点を 3D 動画どおりにしたいときは注意が要ります。
+- **Wan VACE の depth**: 奥行きの動画で構造を縛れて、単価も Kling より安いです。ただし「そこに物がない」ことは強制できません。
+- **手を打てば減らせること**: 冒頭の余計な飛行機と、背景が大きく変わってしまう症状です。冒頭の飛行機は、5 秒への短縮・飛行機の前倒し・`guidance_scale` の引き下げをまとめて行った版で消えました。地面は、3D 側に起伏や木立を足すと、それらしい草原になりました。
+- **今回は解決しなかったこと**: 飛行機が去ったあと、反対方向から来る別の 1 機です。
 
-ためしに「兵士が草原を歩いている上を飛行機が離陸直後に低空で通過する」という 5〜8 秒のショットを作ります。用意したのは、兵士の walking と飛行機の通過、カメラの dolly-in→tilt-up を仕込んだ 3D の質感なしアニメーション動画と、夕景の兵士・飛行機・草原を撮ったスタイル参照写真の 2 つです。
+コードと全アセットは [blog-examples](https://github.com/mohhh-ok/blog-examples/tree/main/2026/08-02-3d-proxy-to-vace-video) に置いています。
 
-これらを v2v に投げて写実的な golden hour ショットに仕上げます。Blender は使わず Three.js だけで済ませる、というのが縛りです。
+## 試した動画と素材
 
-## 3D プロキシ側 (Three.js)
+AI 動画はガチャ要素が大きいので、できるだけ確定要素を積んでから生成にかけたい。動きは軽く作れる質感なしの 3D 動画で、見た目は参照画像で渡せば、思い通りの動画が作れるんじゃないか、というのが今回の発想です。
 
-Three.js 公式サンプルの `Soldier.glb` (Mixamo 由来、walking 内蔵) を GLTFLoader で読み込み、飛行機はプリミティブ (円柱 + 板ポリ翼) で組み立てています。カメラは 5s の中で dolly-in から tilt-up、飛行機通過までを smoothstep で繋いだ手付けのカメラワークです。マテリアルはすべて `clayMat` (中間グレーの MeshStandardMaterial) で統一しました。
+作るのは「兵士が草原を歩いている上を、飛行機が離陸直後に低空で通過する」という 5〜8 秒の夕景 (golden hour) のショットです。Blender は使わず Three.js だけで済ませる、というのが縛りです。
 
-RGB pass の見た目です。
+### 3D 動画
+
+兵士の歩行と飛行機の通過に、カメラが寄ってから (dolly-in) 見上げる (tilt-up) 動きを付けました。質感なしの見た目です。載せたのは、最後の実験で雲や起伏を足した版です。
 
 ![Three.js clay 3D 動画 (5s, RGB pass)](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/01-3d-clay-rgb.webp)
 
-フレーム収集は Playwright の headless Chromium で 1 フレームずつ `page.locator('canvas').screenshot()` して PNG に落とし、ffmpeg で mp4 化しています。時間は `frame / FPS` の決定論クロックで駆動していて、`Date.now()` は再現性が崩れるので使っていません。
+### 参照画像
 
-### depth pass
+FLUX Pro Ultra の `raw=true` で、写実寄りに 4 枚生成しました。1 枚目はシーン全体を 1 枚に凝縮したもの、残りの 3 枚は兵士だけ・飛行機だけ・草原だけです。
 
-VACE の depth モード用に、同じシーンを depth 出力に切り替えられるようにしました。カスタム ShaderMaterial で view-Z を near/far で正規化し、`1 - t` を RGB に書き出しています。near を白、far を黒にしているのは ControlNet や VACE の慣例に合わせたためです。SkinnedMesh の depth を正しく出すには `#include <skinning_vertex>` を挟む必要がありました。
+<div style="display:flex; gap:1rem; align-items:flex-start; flex-wrap:wrap; margin:1.5rem 0;">
+<img src="https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/03-ref-cinematic-full.webp" alt="シーン全体の参照" width="240" />
+<img src="https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/04-ref-soldier.webp" alt="兵士単体の参照" width="240" />
+<img src="https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/05-ref-airplane.webp" alt="飛行機単体の参照" width="240" />
+<img src="https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/06-ref-field.webp" alt="草原のみの参照" width="240" />
+</div>
+
+## Kling O3 Edit の結果
+
+### 全体の参照画像 1 枚
+
+質感は写実になりましたが、飛行機の出る時点は 3D 動画どおりになりませんでした。
+
+`fal-ai/kling-video/o3/pro/video-to-video/edit` の `video_url` に質感なしの 3D 動画を、`image_urls` に 1 枚目の全体画像を渡しました。プロンプトは「Restyle @Video1 in the style of @Image1」です。料金は $0.14/s × 8s = $1.12 でした。
+
+![Kling + 参照 1 枚 (v1)](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/10-kling-v1-single-ref.webp)
+
+兵士は 1 人、飛行機も 1 機です。ただし参照画像の構図をそのまま踏襲していて、3D 側で飛行機が写るはずのない初期フレームにも飛行機が出ています。参照画像の構図も結果に出るつもりで選ぶ必要があります。
+
+### 役割別の参照画像 3 枚
+
+兵士 2 人・飛行機 2 機に増えてしまいました。
+
+参照画像を役割で分ければ制御しやすいと考え、兵士だけ・飛行機だけ・草原だけの 3 枚を渡しました。プロンプトでは `@Image1 for the soldier, @Image2 for the airplane, @Image3 for the field` と役割を指定しています。
+
+![Kling + 参照 3 枚 (v2)](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/11-kling-v2-three-refs-duplicates.webp)
+
+`image_urls` はドキュメント上 "style/appearance" と説明されています。しかし実際の挙動は「参照に写っている主題を、追加の登場物として合成する」に近く、入力動画の主題と参照画像の主題で 2 つになるようです。入力動画に居る主題を参照画像でも渡すと、数が増えるおそれがあります。
+
+## Wan VACE depth の結果
+
+Kling では参照画像の中身が動画に漏れるので、構造を縛れるモデルに切り替えました。`fal-ai/wan-vace-14b/depth` は、奥行きを白黒で表した depth 動画を受け取り、そのシルエットに参照画像の内容を合成します。$0.08/s × 8s = $0.64 で、Kling より安価です。
+
+同じシーンを depth で出力すると、次のような見た目になります。
+
+![depth pass (VACE 用 control video)](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/02-3d-depth.webp)
+
+### 8 秒の動画
+
+depth 動画の最初の 2.5s には飛行機が写っていないのに、出力の冒頭には写っています。
+
+![VACE 8s 初回](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/12-vace-8s-airplane-early.webp)
+
+depth 動画では、遠くて何もない空は真っ黒になります。VACE はこれを、自由に描いていい領域として扱うようです。そこに `ref_image_urls` で渡した飛行機の写真と、プロンプトの airplane という単語が働いて、空いた空に飛行機を置いてしまう。
+
+depth は「そこに物がある」ことは強制できても、「そこに物がない」ことは強制できません。何も出したくない場所を空けておくだけでは足りない、ということです。
+
+### 5 秒に短縮、飛行機を前倒し
+
+冒頭の余計な飛行機は消えましたが、今度は後半に別の 1 機が出ました。
+
+見上げた瞬間に飛行機がすでに画面中央にあれば、別の 1 機を足す隙がないのではと考え、次のように変えました。
+
+- 長さを 5s に短縮。Wan 2.1 VACE が学習した動画の長さ (81 frame @ 16fps ≒ 5s) でもあります
+- 飛行機の登場を 1.5s に前倒し
+- プロンプトに従わせる強さの `guidance_scale` を、デフォルトの 5 から 3.5 に下げる
+
+![VACE 5s 前倒し (v3)](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/13-vace-5s-retimed-opposite-plane.webp)
+
+後半、飛行機が右へ抜けたあとで、反対方向から追加の 1 機が飛んできます。VACE は 150 フレーム全体をプロンプトに合うよう生成するだけで、「もう飛行機は去った」という状態を持ちません。プロンプトに airplane と書いてある以上、後半にも配置しにきているようです。主題が去ったあとの時間も、空白として扱う必要があります。
+
+### 雲・起伏・木立の追加
+
+冒頭の空に飛行機が湧きにくくなり、それらしい草原も出るようになりました。
+
+黒い空白が自由に描かれるなら、3D 側で空白を作らないのが筋です。次のように変えました。
+
+- **空**: 平たい雲の塊を計 12 群。頭上はまばらに、中景から遠景は層状に配置
+- **地面**: 200x200 の PlaneGeometry の頂点を、なだらかなノイズでずらして起伏を付ける。兵士の足元 6m 半径だけは平らなまま
+- **遠景**: 円錐を 3 段重ねた針葉樹のシルエットを 22 本並べ、地平線に大きめの丘を置く
+- **depth の範囲**: 遠い側の限界を 45 から 80 に広げ、遠方の雲や丘にも階調を残す
+- **参照画像**: 飛行機を外し、兵士と草原の 2 枚に減らす
+
+この版の質感なしの見た目は、「3D 動画」の節に載せたものです。これを depth 動画にして VACE に渡した結果が、次の動画です。
+
+![VACE 5s フィル後 (最終版)](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/14-vace-5s-filled-scene.webp)
+
+runcomfy の一次情報によると、depth で縛った VACE は、全体の配置を保つ一方で背景を大きく変えがちです。地面に起伏を付けたことで、この症状も緩和されました。
+
+## 3D 動画を作るときの要点
+
+動画生成に渡す 3D 動画を作るなら、今回わかった範囲では次の点に気をつけます。
+
+1. 空白を作らない。雲のない空、平坦な壁、何もない背景は、生成側にとって「創作許可」を意味します
+2. 主題が居ない秒数を減らす。時間的な空白も、同じ理由で余計な物を呼びます
+3. 平面はノイズで起伏を付ける。depth で渡す場合、起伏があるほど「そこは地面」と解釈されやすくなります
+4. 雲などの単純な形は、ポリゴン数を多めにして作る。低ポリの八角形の雲は、その形のまま「8 角形の黒い塊」として出力されます
+5. 参照画像は「登場物」として合成される前提で作る。写っているものは全部出てくるつもりで、枚数と内容を決めるのが安全です
+
+## 残った課題
+
+- 反対方向から来る追加の飛行機は、空白を埋めても消せませんでした
+- 木や雲のディテールは若干甘めです。参照画像に写っておらず、ありがちな想像で描かれるためで、近景の木・雲を参照に混ぜれば改善余地はあります
+- カメラが見上げる間の視点変化に、参照画像のスタイルが完全には追従しません
+
+fal の API を単発で呼ぶだけでは、これらに対処しきれません。追い込むなら、ローカルの ComfyUI で次を組み合わせる方向になりそうです。
+
+- depth・姿勢 (pose)・輪郭 (edge) の同時指定 (multi-control)
+- 描き直す範囲の指定 (inpainting mask)
+- 区間をずらしながらの生成 (sliding window)
+
+## 費用
+
+全部で約 $4.48 でした。
+
+| 項目 | 個数 | 単価 | 小計 |
+|---|---|---|---|
+| FLUX Pro Ultra (参照画像) | 4 | $0.06 | $0.24 |
+| Kling O3 Edit Pro | 2 (8s) | $1.12/回 | $2.24 |
+| Wan VACE 14B depth | 4 (5-8s) | $0.40-0.64/回 | ~$2.00 |
+| **合計** | | | **~$4.48** |
+
+Wan VACE の 4 回のうち、この記事に出力を載せたのは 3 回分です。
+
+fal の機能を AI から呼び出せる fal MCP を使ったので、モデル選定から入力項目の確認、投入、完了待ち、ダウンロードまで Claude Code の会話の中で完結しました。
+
+## 3D 動画の書き出し方
+
+### シーンと録画
+
+- **兵士**: Three.js 公式サンプルの `Soldier.glb` (Mixamo 由来、歩行モーション内蔵) を GLTFLoader で読み込み
+- **飛行機**: 円柱と板ポリの翼で組み立て
+- **カメラ**: 寄り、見上げ、飛行機の通過までの 5s の動きを、smoothstep で繋いで手付け
+- **質感**: すべて中間グレーの MeshStandardMaterial で統一
+
+録画は、Playwright の headless Chromium で 1 フレームずつ `page.locator('canvas').screenshot()` して PNG に落とし、ffmpeg で mp4 にしています。時間は `frame / FPS` で決めています。`Date.now()` は再現性が崩れるので使っていません。
+
+### depth 動画
+
+同じシーンを depth 出力に切り替えられるようにしました。カスタム ShaderMaterial で、カメラからの奥行きを近い側と遠い側の限界で 0〜1 に正規化し、反転して RGB に書き出しています。近くを白、遠くを黒にしているのは、ControlNet や VACE の慣例に合わせたためです。
+
+兵士のように骨格で動くモデル (SkinnedMesh) の depth を正しく出すには、`#include <skinning_vertex>` を挟む必要がありました。
 
 ```js
 function makeDepthMaterial({ skinning = false } = {}) {
@@ -68,99 +204,9 @@ function makeDepthMaterial({ skinning = false } = {}) {
 }
 ```
 
-同じシーンを depth モードで出力したものです。
-
-![depth pass (VACE 用 control video)](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/02-3d-depth.webp)
-
-## 参照画像
-
-参照画像は FLUX Pro Ultra の `raw=true` で写実寄りに 4 枚生成しました。1 枚目は「シーン全体を 1 枚に凝縮した style bible」で、残りの 3 枚は役割別 (兵士単体 / 飛行機単体 / 草原のみ) です。
-
-<div style="display:flex; gap:1rem; align-items:flex-start; flex-wrap:wrap; margin:1.5rem 0;">
-<img src="https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/03-ref-cinematic-full.webp" alt="シーン全体の参照" width="240" />
-<img src="https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/04-ref-soldier.webp" alt="兵士単体の参照" width="240" />
-<img src="https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/05-ref-airplane.webp" alt="飛行機単体の参照" width="240" />
-<img src="https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/06-ref-field.webp" alt="草原のみの参照" width="240" />
-</div>
-
-## 世代 1: Kling O3 Edit + 参照 1 枚
-
-まず `fal-ai/kling-video/o3/pro/video-to-video/edit` に `video_url = 3D の RGB 動画`、`image_urls = [1 枚目の全体参照]` を渡し、prompt に「Restyle @Video1 in the style of @Image1」と書いて投入しました。$0.14/s × 8s = $1.12 です。
-
-![Kling + 参照 1 枚 (v1)](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/10-kling-v1-single-ref.webp)
-
-キャラは 1 人、飛行機も 1 機、質感は golden hour の写実になりました。ただし参照画像の構図をそのまま踏襲しており、3D 側で飛行機が写るはずのない初期フレームにも飛行機が出ています。
-
-## 世代 2: Kling + 役割別参照 3 枚
-
-参照画像を役割で分ければ制御しやすいと考え、兵士単体・飛行機単体・草原のみの 3 枚を渡し、prompt で `@Image1 for the soldier, @Image2 for the airplane, @Image3 for the field` と役割指定してみました。
-
-![Kling + 参照 3 枚 (v2)](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/11-kling-v2-three-refs-duplicates.webp)
-
-結果、兵士 2 人・飛行機 2 機になってしまいました。Kling の `image_urls` はドキュメント上 "style/appearance" と説明されていますが、実挙動としては「参照に写っている主題は追加登場物として合成する」に近く、入力動画に居る主題 + 参照画像の主題 = 2 個体で数が増えるようです。
-
-## 世代 3: Wan VACE 14B depth に切り替え
-
-Kling は参照が漏れるので、構造を縛れる control video 系に方針転換しました。`fal-ai/wan-vace-14b/depth` は control video (depth 動画) を受け取り、参照画像の内容と depth のシルエットを合成するモデルです。$0.08/s × 8s = $0.64 で Kling より安価です。
-
-初回 (8s 版) の出力です。
-
-![VACE 8s 初回](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/12-vace-8s-airplane-early.webp)
-
-depth 動画には最初の 2.5s は飛行機が写っていないのに、出力の冒頭には飛行機が写っています。depth の空領域は「遠くて何もない」という意味で真っ黒になるのですが、VACE はこれを geometry がない領域、つまり自由に描いていい領域として扱うようです。そこに `ref_image_urls` の飛行機写真と prompt の airplane という単語が働いて、空いた空に「あってもいい飛行機」を模様として置いてしまう。depth は「そこに物がある」ことは強制できても「そこに物がない」ことは強制できず、空領域は常に生成側の裁量ゾーンになってしまいます。
-
-## 世代 4: 5s + 飛行機を前倒し + guidance_scale 下げ
-
-見上げた瞬間に飛行機がすでに frame 中央にあれば、別の 1 機を追加する隙を与えないのではないかと考え、5s に短縮して飛行機の登場を 1.5s に前倒し、`guidance_scale` もデフォルトの 5 から 3.5 に下げてみました。5s は Wan 2.1 VACE の学習域 (81 frame @ 16fps ≒ 5s) でもあります。
-
-![VACE 5s 前倒し (v3)](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/13-vace-5s-retimed-opposite-plane.webp)
-
-初期フレームの漏れは消えました。ただ今度はシーンの後半、飛行機が右へ抜けたあとで、反対方向から追加の 1 機が飛んできます。VACE は 150 フレーム全体を prompt にマッチするよう denoise するだけで、「もう飛行機は去った」という状態を持ちません。prompt に airplane と書いてある以上、後半にも airplane を配置しにきているようです。
-
-## 世代 5: 3D プロキシに「密度」を足す
-
-「空領域が黒 = 自由ゾーン」なのであれば、そもそも 3D 側で空白を作らない設計に変えるのが筋です。空には平たい雲の塊を、頭上にまばらに・中景から遠景にかけて層状に、計 12 群配置しました。地面は 200x200 の PlaneGeometry を頂点ごとに低周波 noise で perturb して起伏をつけ、兵士の足元 6m 半径だけはフラットに残しています。遠景には 3 段 cone (針葉樹シルエット) を 22 本並べて木立を作り、地平線には大きめの隆起した hill mesh を置いて凹凸を持たせました。
-
-depth の uFar も 45 → 80 に広げて、遠方の雲や丘にも階調を残すようにしました。
-
-密度を上げた 3D の RGB pass はページ冒頭に載せた動画の版になります。これを depth pass で出して VACE に投入し、参照は兵士 + 草原の 2 枚に減らしました (飛行機参照は外して bleeding を減らしています)。
-
-![VACE 5s フィル後 (最終版)](https://raw.githubusercontent.com/mohhh-ok/blog-examples/main/2026/08-02-3d-proxy-to-vace-video/output/14-vace-5s-filled-scene.webp)
-
-冒頭の空はもう「何もない黒」ではなく雲があるので飛行機が湧きにくくなりました。地面もフラット面ではなく起伏があるので `depth-conditioned VACE tends to preserve the overall layout but substantially alters the background` (runcomfy の一次情報) の症状が緩和され、それらしい草原が出るようになっています。
-
-## 残った課題
-
-- 反対方向から追加の飛行機が出るのは、フィルでは消せませんでした
-- 木や雲のディテールは refs に木や雲が写っていないので generic な想像で描かれ、若干甘めです (参照に近景の木・雲を混ぜれば改善余地はあります)
-- カメラ tilt 中の視点変化に refs のスタイルが完全には追従しません
-
-fal 単発 API では手が足りず、追い込むなら ComfyUI ローカルで multi-control (depth + pose + edge) + inpainting mask + sliding window の pipeline を組む方向になりそうです。
-
-## 今日のメモ
-
-video diffusion に control video として食わせる 3D 動画を作るときに、今回わかったことをメモしておきます。
-
-1. 空白を作らない。空・平坦な壁・空の背景は生成側にとって「創作許可」を意味します
-2. 主題が居ない秒数を減らす。時間的な空白も同じ理由でハルシネーションを呼びます
-3. 平面はノイズで perturb する。depth 経由の control では起伏があるほど「そこは地面」と解釈されやすくなります
-4. プリミティブは high-poly で作る。低ポリの octagon 型雲は「8 角形の黒い塊」として字義通り出力されます
-5. 参照画像は「登場物」として合成される前提で作る。写っているものは全部出てくるつもりで枚数と内容を決めるのが安全です
-
-## 検証コスト内訳
-
-| 項目 | 個数 | 単価 | 小計 |
-|---|---|---|---|
-| FLUX Pro Ultra (参照画像) | 4 | $0.06 | $0.24 |
-| Kling O3 Edit Pro | 2 (8s) | $1.12/回 | $2.24 |
-| Wan VACE 14B depth | 4 (5-8s) | $0.40-0.64/回 | ~$2.00 |
-| **合計** | | | **~$4.48** |
-
-fal MCP 経由で叩いたので、Claude Code の会話の中でモデル選定 → schema 確認 → submit → poll → download まで完結しました。
-
 ## 参考
 
-- [runcomfy: The Dos and Don'ts of VACE](https://www.runpod.io/blog/the-dos-and-donts-of-vace)
+- [runpod: The Dos and Don'ts of VACE](https://www.runpod.io/blog/the-dos-and-donts-of-vace)
 - [runcomfy: VACE Wan2.1 Video-to-Video Workflow](https://www.runcomfy.com/comfyui-workflows/vace-wan2-1-video-to-video-workflow)
 - [Wan2GP / deepbeepmeep](https://github.com/deepbeepmeep/Wan2GP/blob/main/docs/VACE.md)
 - [fal.ai wan-vace-14b/depth](https://fal.ai/models/fal-ai/wan-vace-14b/depth)
