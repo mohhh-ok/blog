@@ -3,7 +3,7 @@ title: "TypeSafe の Jev でキャラの行動を自由記述で定義する"
 emoji: "🐈"
 type: "tech"
 topics: ["ai", "typescript", "llm", "ゲーム開発"]
-published: false
+published: true
 ---
 
 [TypeSafe](https://typesafe.ai) の Jev というモデルを、ゲームのキャラクターの性格付けに使えないか試しました。性格の文章と今の状況を渡すと、行動ごとの確率が返ってきます。30 通りで試したところ、確率は性格と合う方向に並びました。
