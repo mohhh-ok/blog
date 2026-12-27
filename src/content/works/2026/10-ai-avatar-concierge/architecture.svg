@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 510" font-family="'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif" role="img" aria-label="システム構成図">
+  <rect width="340" height="510" fill="#f2f0ee"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3b2922"/>
+    </marker>
+  </defs>
+
+  <rect x="4" y="142" width="332" height="176" rx="10" fill="none" stroke="#8a000d" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="4" y="346" width="332" height="156" rx="10" fill="none" stroke="#3b2922" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+  <g fill="#ffffff" stroke="#3b2922" stroke-width="1.5">
+    <rect x="10" y="8" width="156" height="36" rx="8"/>
+    <rect x="174" y="8" width="156" height="36" rx="8"/>
+    <rect x="10" y="66" width="320" height="54" rx="8"/>
+    <rect x="10" y="170" width="156" height="54" rx="8" stroke="#bb5537" stroke-width="2"/>
+    <rect x="174" y="170" width="156" height="54" rx="8" stroke="#bb5537" stroke-width="2"/>
+    <rect x="10" y="254" width="156" height="54" rx="8"/>
+    <rect x="174" y="254" width="156" height="54" rx="8"/>
+    <rect x="10" y="374" width="156" height="54" rx="8"/>
+    <rect x="174" y="374" width="156" height="54" rx="8"/>
+    <rect x="10" y="438" width="156" height="54" rx="8"/>
+    <rect x="174" y="438" width="156" height="54" rx="8"/>
+  </g>
+
+  <g font-size="16" font-weight="700" fill="#19120f" text-anchor="middle">
+    <text x="88" y="32">訪問者</text>
+    <text x="252" y="32">事業者</text>
+    <text x="170" y="89">Cloudflare</text>
+    <text x="88" y="193">会話の画面</text>
+    <text x="252" y="193">管理画面</text>
+    <text x="88" y="277">データベース</text>
+    <text x="252" y="277">時間のかかる処理</text>
+    <text x="88" y="397">OpenAI</text>
+    <text x="252" y="397">ElevenLabs</text>
+    <text x="88" y="461">fal</text>
+    <text x="252" y="461">LiveKit</text>
+  </g>
+  <g font-size="15" fill="#3b2922" text-anchor="middle">
+    <text x="170" y="111">ボット対策・国別の制限・動画の配信</text>
+    <text x="88" y="215">Cloud Run</text>
+    <text x="252" y="215">Cloud Run</text>
+    <text x="88" y="299">Cloud SQL</text>
+    <text x="252" y="299">Cloud Tasks ほか</text>
+    <text x="88" y="419">答えの文を作る</text>
+    <text x="252" y="419">読み上げ・聞き取り</text>
+    <text x="88" y="483">アバターを作る</text>
+    <text x="252" y="483">割り込める会話</text>
+  </g>
+  <text x="12" y="162" font-size="15" font-weight="700" fill="#8a000d">Google Cloud</text>
+  <text x="12" y="366" font-size="15" font-weight="700" fill="#3b2922">外部のサービス</text>
+
+  <g stroke="#3b2922" stroke-width="1.5" fill="none" marker-end="url(#arrow)">
+    <path d="M88 44 V64"/>
+    <path d="M252 44 V64"/>
+    <path d="M136 120 V168"/>
+    <path d="M252 120 V168"/>
+    <path d="M88 224 V252"/>
+    <path d="M190 224 L152 252"/>
+    <path d="M252 224 V252"/>
+    <path d="M170 318 V344"/>
+  </g>
+</svg>
