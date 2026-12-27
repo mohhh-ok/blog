@@ -123,8 +123,9 @@ const {
     min-width: 6.5em;
   }
   @media (max-width: 720px) {
-    /* 狭い列に押し込むと 1 文字ずつ折れるので、入りきらない表は表の中だけで横に動かす */
-    .article-main :global(.prose table) {
+    /* 狭い列に押し込むと 1 文字ずつ折れるので、入りきらない表は表の中だけで横に動かす。
+       列幅を固定した表は、display: block にすると固定が効かなくなるので除く */
+    .article-main :global(.prose table:not([style*="table-layout"])) {
       display: block;
       width: fit-content;
       max-width: 100%;
