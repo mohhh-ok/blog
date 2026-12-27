@@ -1,6 +1,6 @@
 ---
 // 記事と作品に共通の、上の絵・日付・題名・本文の枠
-// slot: date = 日付、meta = 題名の下に並べる物、既定 = 本文
+// slot: date = 日付、meta = 題名の下に並べる物、toc = 本文の前に置く目次、既定 = 本文
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import type { HTMLAttributes } from "astro/types";
@@ -41,6 +41,7 @@ const { title, draft, heroImage, heroHeight, ...rest } = Astro.props;
       <slot name="meta" />
       <hr />
     </div>
+    <slot name="toc" />
     <slot />
   </div>
 </article>
@@ -66,6 +67,17 @@ const { title, draft, heroImage, heroHeight, ...rest } = Astro.props;
     margin: auto;
     padding: 1em;
     color: rgb(var(--gray-dark));
+  }
+  /* main の余白に重ねない。重ねると狭い画面で表と音声プレイヤーが使えない幅になる */
+  @media (max-width: 720px) {
+    .hero-image {
+      max-width: 100%;
+      padding: 0;
+    }
+    .prose {
+      max-width: 100%;
+      padding: 1em 0;
+    }
   }
   .prose :global(img),
   .hero-image :global(img) {

@@ -24,9 +24,6 @@ const {
 
 <EntryPage title={title} description={description ?? ""} slug={slug} lang={lang}>
   <div class="article-grid">
-    <aside class="toc-sidebar">
-      <slot name="toc" />
-    </aside>
     <EntryArticle
       class="article-main"
       title={title}
@@ -50,6 +47,11 @@ const {
         </div>
         {body && <CopyMarkdownButtons markdown={body} />}
       </Fragment>
+      <aside slot="toc" class="toc-sidebar">
+        <div class="toc-sticky">
+          <slot name="toc" />
+        </div>
+      </aside>
       <slot />
     </EntryArticle>
   </div>
@@ -57,17 +59,22 @@ const {
 
 <style>
   .article-grid {
+    --toc-width: 260px;
+    position: relative;
     display: grid;
-    grid-template-columns: 1fr minmax(0, 820px) 1fr;
+    grid-template-columns: minmax(var(--toc-width), 1fr) minmax(0, 820px) 1fr;
     gap: 2rem;
     align-items: start;
     max-width: 100%;
     padding: 0 1rem;
   }
+  /* 目次は題名の後に書いてあり、広い画面でだけ .article-grid の左の列に重ねる */
   .toc-sidebar {
-    grid-column: 1;
-    justify-self: start;
-    width: 260px;
+    position: absolute;
+    inset: 0 auto 0 1rem;
+    width: var(--toc-width);
+  }
+  .toc-sticky {
     position: sticky;
     top: 1rem;
     max-height: calc(100vh - 2rem);
@@ -84,14 +91,13 @@ const {
       justify-content: center;
       padding: 0;
     }
-    .toc-sidebar {
-      grid-column: auto;
-      justify-self: stretch;
-      width: 100%;
+    .toc-sidebar,
+    .toc-sticky {
       position: static;
+      width: 100%;
       max-height: none;
       overflow: visible;
-      padding: 1em;
+      padding: 0;
     }
     .article-main {
       grid-column: auto;
@@ -115,6 +121,24 @@ const {
   }
   .article-main :global(.prose .wide-table td:not(:first-child)) {
     min-width: 6.5em;
+  }
+  @media (max-width: 720px) {
+    /* 狭い列に押し込むと 1 文字ずつ折れるので、入りきらない表は表の中だけで横に動かす */
+    .article-main :global(.prose table) {
+      display: block;
+      width: fit-content;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    .article-main :global(.prose th),
+    .article-main :global(.prose td) {
+      min-width: 3.5em;
+      padding: 0.3em 0.5em;
+    }
+    .article-main :global(.prose th),
+    .article-main :global(.prose td:first-child) {
+      word-break: keep-all;
+    }
   }
   .last-updated-on {
     font-style: italic;
